@@ -42,3 +42,11 @@ Managed PostgreSQL is recommended (automated PITR, patching, failover). Provider
 High availability: primary + synchronous or near-synchronous standby in a second zone with automatic failover (provider feature); the application must tolerate reconnects (retry policy in 05).
 
 Disaster recovery: cross-region replica or cross-region backup copy; DR test annually.
+
+## Local restore drill, 2026-12-19
+
+Run inside the local Docker PostgreSQL 17 container. `backup-logical.sh` as superuser, then `restore-verify.sh` into `worklane_restore_drill`: conventions clean, row counts equal for every `public` table, table owners, row-level security and effective grants equal, restore time 3 s on a very small database.
+
+- `worklane_owner` cannot take the dump: tables force row-level security and `pg_dump` stops at the first tenant table. The backup role needs `BYPASSRLS` or superuser; keep it separate from application roles.
+- A dump holds no roles or database-level grants: run `sql/00_roles.sql` before a restore and `sql/01_database_setup.sql` before serving traffic.
+- Not covered: PITR, encryption, off-host copy, production-sized recovery time. The RPO/RTO targets above remain unproven.

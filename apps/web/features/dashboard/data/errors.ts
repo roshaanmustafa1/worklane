@@ -4,5 +4,5 @@ export class ValidationError extends Error {}
 export function saveErrorMessage(error: unknown): string {
   return error instanceof ValidationError
     ? error.message
-    : "Could not save. Check your browser storage and try again."
+    : "Could not save your changes. Try again."
 }

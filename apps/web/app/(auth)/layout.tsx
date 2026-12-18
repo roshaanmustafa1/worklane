@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { ThemeSwitcher } from "@/components/theme-switcher"
+import { connected } from "@/features/api/client"
 
 const points = [
   "Boards, lists, calendar and timeline on the same tasks",
@@ -26,13 +27,15 @@ export default function AuthLayout({
             ))}
           </ul>
         </div>
-        <p className="text-sm">Preview build</p>
+        {!connected && <p className="text-sm">Preview build</p>}
       </aside>
       <div className="flex min-w-0 flex-col p-6 sm:p-10">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/" className="font-semibold">
             <span className="lg:hidden">Worklane</span>
-            <span className="hidden text-sm lg:inline">Open the demo</span>
+            {!connected && (
+              <span className="hidden text-sm lg:inline">Open the demo</span>
+            )}
           </Link>
           <ThemeSwitcher />
         </header>

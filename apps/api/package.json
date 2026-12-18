@@ -4,16 +4,20 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "nest start --watch",
-    "build": "nest build",
+    "dev": "prisma generate && nest start --watch",
+    "build": "prisma generate && nest build",
     "start": "node dist/main.js",
+    "seed": "prisma generate && nest build && node scripts/seed.mjs",
     "lint": "eslint src --max-warnings=0",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "prisma generate && tsc --noEmit -p tsconfig.json",
+    "test": "prisma generate && nest build && node --test"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.2",
     "@nestjs/core": "^12.7.2",
     "@nestjs/platform-express": "^12.7.2",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@worklane/api-contracts": "workspace:*",
     "better-auth": "^1.7.30",
     "dotenv": "^17.2.3",
@@ -25,6 +29,7 @@
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",
     "@types/node": "^20.19.0",
-    "@types/nodemailer": "^8.0.2"
+    "@types/nodemailer": "^8.0.2",
+    "prisma": "7.10.1"
   }
 }

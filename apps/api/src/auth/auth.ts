@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto"
 import { betterAuth } from "better-auth"
+import { APIError, createAuthMiddleware } from "better-auth/api"
 import { memoryAdapter } from "better-auth/adapters/memory"
+import { prismaAdapter } from "better-auth/adapters/prisma"
 import { organization } from "better-auth/plugins"
 import { createAccessControl } from "better-auth/plugins/access"
 import {
@@ -8,8 +11,10 @@ import {
   memberAc,
   ownerAc,
 } from "better-auth/plugins/organization/access"
+import { z } from "zod"
 import { CLIENT_IP_HEADER } from "../common/http.js"
 import type { Config } from "../config.js"
+import type { Database } from "../database/client.js"
 import type { Mailer } from "../mail/mailer.js"
 
 const access = createAccessControl(defaultStatements)
@@ -17,17 +22,38 @@ const roles = {
   owner: access.newRole(ownerAc.statements),
   admin: access.newRole(adminAc.statements),
   member: access.newRole(memberAc.statements),
-  viewer: access.newRole(memberAc.statements),
+  // Spelled out, so widening what members may do never widens viewers.
+  viewer: access.newRole({
+    organization: [],
+    member: [],
+    invitation: [],
+    team: [],
+    ac: ["read"],
+  }),
 }
+
+/** A malformed id would otherwise reach a uuid column and fail as a 500. */
+const checkIds = createAuthMiddleware(async (ctx) => {
+  if (!ctx.path?.startsWith("/organization/")) return
+  const ids: unknown[] = [
+    ctx.query?.id,
+    ctx.query?.organizationId,
+    ctx.body?.invitationId,
+    ctx.body?.organizationId,
+  ]
+  if (ids.some((id) => id != null && !z.guid().safeParse(id).success))
+    throw new APIError("BAD_REQUEST", { message: "That id is not valid." })
+})
 
 /**
  * Better Auth owns users, sessions, workspaces (organizations), memberships
- * and invitations. Storage is in memory until Category 11.
+ * and invitations. Without a database they are kept in memory.
  */
 export function createAuth(
   config: Config,
   mailer: Mailer,
-  onWorkspaceDeleted: (workspaceId: string) => Promise<void>
+  onWorkspaceDeleted: (workspaceId: string) => Promise<void>,
+  database?: Database
 ) {
   const tables = {
     user: [],
@@ -37,17 +63,22 @@ export function createAuth(
     organization: [],
     member: [],
     invitation: [],
-    rateLimit: [],
   }
   return betterAuth({
     appName: "Worklane",
     baseURL: config.apiUrl,
     basePath: "/api/auth",
     secret: config.secret,
-    database: memoryAdapter(tables),
+    database: database
+      ? prismaAdapter(database, { provider: "postgresql" })
+      : memoryAdapter(tables),
     trustedOrigins: [config.appUrl],
     rateLimit: { enabled: true },
-    advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
+    hooks: { before: checkIds },
+    advanced: {
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+      database: { generateId: () => randomUUID() },
+    },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 10,

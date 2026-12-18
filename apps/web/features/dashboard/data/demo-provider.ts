@@ -107,7 +107,7 @@ export const demoProvider: DashboardProvider = {
       throw new ValidationError("A timer is running in another workspace.")
     const next = apply(read(id), change)
     localStorage.setItem(key(id), JSON.stringify(next))
-    return next
+    return read(id)
   },
   async reset(id) {
     const saved = localStorage.getItem(key(id))

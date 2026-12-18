@@ -17,7 +17,9 @@ import type {
   Change,
   Workspace as WorkspaceInfo,
 } from "./model"
-import { demoProvider } from "./data/demo-provider"
+import { dashboardProvider } from "./data/provider"
+import { ApiRequestError, connected } from "../api/client"
+import { FirstWorkspace } from "./first-workspace"
 import { saveErrorMessage } from "./data/errors"
 import { canonicalize, panelFromParams, showPanel, showView } from "./routing"
 import { AppShell } from "./layout/app-shell"
@@ -45,20 +47,56 @@ function WorkspaceRoute() {
     () => false
   )
   const [workspaces, setWorkspaces] = useState(() =>
-    typeof window === "undefined" ? [] : demoProvider.listWorkspaces()
+    typeof window === "undefined" ? [] : dashboardProvider.listWorkspaces()
+  )
+  const [status, setStatus] = useState<"connecting" | "ready" | "failed">(
+    connected ? "connecting" : "ready"
   )
   const refresh = useCallback(
-    () => setWorkspaces(demoProvider.listWorkspaces()),
+    () => setWorkspaces(dashboardProvider.listWorkspaces()),
     []
   )
+  useEffect(() => {
+    if (!dashboardProvider.connect) return
+    dashboardProvider
+      .connect()
+      .then(() => {
+        refresh()
+        setStatus("ready")
+      })
+      .catch((error) => {
+        if (error instanceof ApiRequestError && error.status === 401)
+          location.replace("/sign-in")
+        else setStatus("failed")
+      })
+  }, [refresh])
   const workspace =
     workspaces.find((w) => w.id === params.get("workspace")) ?? workspaces[0]
-  if (!inBrowser || !workspace) return <LoadingWorkspace />
+  if (status === "failed")
+    return (
+      <main className="space-y-4 p-10">
+        <p role="alert">Could not reach the server.</p>
+        <Button onClick={() => location.reload()}>Retry</Button>
+      </main>
+    )
+  if (!inBrowser || status === "connecting") return <LoadingWorkspace />
+  if (!workspace)
+    return connected ? (
+      <FirstWorkspace
+        create={async (name) => {
+          const created = await dashboardProvider.createWorkspace(name)
+          refresh()
+          showView(created.id, "Overview")
+        }}
+      />
+    ) : (
+      <LoadingWorkspace />
+    )
   return (
     <Workspace
       key={workspace.id}
       id={workspace.id}
-      provider={demoProvider}
+      provider={dashboardProvider}
       workspaces={workspaces}
       refresh={refresh}
       switchTo={(id) => showView(id, "Overview")}
@@ -113,8 +151,10 @@ function Workspace({
         .then((result) => {
           if (active) setData(result)
         })
-        .catch(() => {
-          if (active) setError(true)
+        .catch((reason) => {
+          if (reason instanceof ApiRequestError && reason.status === 401)
+            location.replace("/sign-in")
+          else if (active) setError(true)
         })
     }
     load()
@@ -201,17 +241,20 @@ function Workspace({
     return (
       <main className="space-y-4 p-10">
         <p role="alert">
-          Unable to load the demo. The data saved in this browser could not be
-          read. Retry, or reset this workspace to the sample data.
+          {connected
+            ? "Unable to load this workspace. Check your connection and retry."
+            : "Unable to load the demo. The data saved in this browser could not be read. Retry, or reset this workspace to the sample data."}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => location.reload()}>Retry</Button>
-          <Button
-            variant="outline"
-            onClick={() => provider.reset(id).then(() => location.reload())}
-          >
-            Reset demo data
-          </Button>
+          {!connected && (
+            <Button
+              variant="outline"
+              onClick={() => provider.reset(id).then(() => location.reload())}
+            >
+              Reset demo data
+            </Button>
+          )}
           {workspaces
             .filter((w) => w.id !== id)
             .map((w) => (

@@ -1,4 +1,5 @@
 import { ThemeSwitcher } from "@/components/theme-switcher"
+import { connected } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import { notificationKinds } from "../dashboard/modules"
 import { Card } from "../dashboard/shared"
@@ -24,8 +25,9 @@ export function Preferences() {
           fields={[
             {
               name: "displayName",
-              label: "Display name in this workspace",
+              label: connected ? "Your name" : "Display name in this workspace",
               maxLength: 60,
+              required: true,
               value: data.viewer.name,
             },
           ]}

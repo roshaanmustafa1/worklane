@@ -3,6 +3,7 @@ import { ThemeSwitcher } from "@/components/theme-switcher"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import Link from "next/link"
+import { connected, signOut } from "../../api/client"
 import { useWorkspace } from "../context"
 import { notificationsFor } from "../notifications"
 import { ActivityList } from "../widgets/activity"
@@ -36,7 +37,12 @@ export function Panels() {
       "Customize dashboard",
       "Choose at least one widget to show in this workspace.",
     ],
-    add: ["Add task", "Assigned to you in this demo workspace."],
+    add: [
+      "Add task",
+      connected
+        ? "The task is assigned to you."
+        : "Assigned to you in this demo workspace.",
+    ],
   } as const
   const [title, description] =
     typeof panel === "string"
@@ -64,12 +70,22 @@ export function Panels() {
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             Appearance
             <ThemeSwitcher />
-            <Link
-              href="/sign-in"
-              className="w-full font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Preview account screens
-            </Link>
+            {connected ? (
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => signOut()}
+              >
+                Sign out
+              </Button>
+            ) : (
+              <Link
+                href="/sign-in"
+                className="w-full font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Preview account screens
+              </Link>
+            )}
           </div>
         )}
         {panel === "notifications" && (

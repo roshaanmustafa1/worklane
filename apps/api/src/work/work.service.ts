@@ -7,6 +7,13 @@ import {
   NotFoundException,
 } from "@nestjs/common"
 import type {
+  ActivityRecord,
+  CommentInput,
+  CommentRecord,
+  NotificationRecord,
+  SubtaskInput,
+  SubtaskPatch,
+  SubtaskRecord,
   Page,
   ProjectInput,
   ProjectPatch,
@@ -18,22 +25,35 @@ import type {
   TaskQuery,
   TaskRecord,
 } from "@worklane/api-contracts"
+import { defined } from "../common/patch.js"
+import {
+  RECORDS_REPOSITORY,
+  type RecordsRepository,
+} from "../records/repository.js"
 import { WORK_REPOSITORY, type WorkRepository } from "./repository.js"
 
-/** The workspace and its member ids, resolved from the caller's membership. */
-export type Scope = { workspaceId: string; memberIds: ReadonlySet<string> }
+type PageQuery = { page: number; pageSize: number }
 
-/** Drops keys whose value is undefined, so they do not overwrite. */
-function defined<T extends object>(value: T) {
-  return Object.fromEntries(
-    Object.entries(value).filter(([, v]) => v !== undefined)
-  ) as { [K in keyof T]?: Exclude<T[K], undefined> }
+/** The workspace and its member ids, resolved from the caller's membership. */
+export type Scope = {
+  workspaceId: string
+  userId: string
+  memberIds: ReadonlySet<string>
+  /** Owner or admin. */
+  manager: boolean
+}
+
+function change(previous: TaskRecord, next: TaskRecord) {
+  if (previous.stage === next.stage) return "updated"
+  if (next.stage === "Done") return "completed"
+  return previous.stage === "Done" ? "reopened" : "updated"
 }
 
 @Injectable()
 export class WorkService {
   constructor(
-    @Inject(WORK_REPOSITORY) private readonly repository: WorkRepository
+    @Inject(WORK_REPOSITORY) private readonly repository: WorkRepository,
+    @Inject(RECORDS_REPOSITORY) private readonly records: RecordsRepository
   ) {}
 
   listProjects(workspaceId: string) {
@@ -67,6 +87,15 @@ export class WorkService {
     if (tasks.some((t) => t.projectId === id))
       throw new ConflictException(
         "Only a project without tasks can be deleted. Archive it instead."
+      )
+    const linked = await Promise.all([
+      this.records.list("documents", workspaceId),
+      this.records.list("issues", workspaceId),
+      this.records.list("tests", workspaceId),
+    ])
+    if (linked.flat().some((item) => item.projectId === id))
+      throw new ConflictException(
+        "Documents, issues or test cases still use this project. Move or delete them, or archive the project."
       )
     await this.repository.deleteProject(workspaceId, id)
   }
@@ -110,6 +139,7 @@ export class WorkService {
     }
     await this.validate(scope, task)
     await this.repository.saveTasks([task])
+    await this.record(scope, [task.id], "created")
     return task
   }
   async updateTask(
@@ -134,6 +164,7 @@ export class WorkService {
     await this.validate(scope, next, previous)
     if (next.stage === previous.stage) await this.repository.saveTasks([next])
     else await this.repository.placeTask(next)
+    await this.record(scope, [id], change(previous, next))
     return next
   }
   async moveTask(scope: Scope, id: string, move: TaskMove) {
@@ -149,6 +180,9 @@ export class WorkService {
       version: previous.version + 1,
     }
     await this.repository.placeTask(next, move.beforeId)
+    // Reordering within a column is not news.
+    if (next.stage !== previous.stage)
+      await this.record(scope, [id], change(previous, next))
     return next
   }
   /** Every task is checked before any is written. */
@@ -167,9 +201,136 @@ export class WorkService {
       next.push(task)
     }
     await this.repository.saveTasks(next)
+    for (const task of next) {
+      const previous = tasks.find((t) => t.id === task.id)!
+      await this.record(scope, [task.id], change(previous, task))
+    }
     return next
   }
 
+  async listComments(workspaceId: string, taskId: string) {
+    await this.getTask(workspaceId, taskId)
+    return this.repository.listComments(workspaceId, taskId)
+  }
+  async addComment(scope: Scope, taskId: string, { text }: CommentInput) {
+    await this.getTask(scope.workspaceId, taskId)
+    const comment: CommentRecord = {
+      id: randomUUID(),
+      workspaceId: scope.workspaceId,
+      taskId,
+      authorId: scope.userId,
+      text,
+      createdAt: new Date().toISOString(),
+    }
+    await this.repository.addComment(comment)
+    await this.record(scope, [taskId], "commented")
+    return comment
+  }
+  async listSubtasks(workspaceId: string, taskId: string) {
+    await this.getTask(workspaceId, taskId)
+    return this.repository.listSubtasks(workspaceId, taskId)
+  }
+  async addSubtask(scope: Scope, taskId: string, { title }: SubtaskInput) {
+    const existing = await this.listSubtasks(scope.workspaceId, taskId)
+    if (existing.length >= 100)
+      throw new BadRequestException("A task can have up to 100 subtasks.")
+    const subtask: SubtaskRecord = {
+      id: randomUUID(),
+      workspaceId: scope.workspaceId,
+      taskId,
+      title,
+      done: false,
+    }
+    await this.repository.saveSubtask(subtask)
+    return subtask
+  }
+  async updateSubtask(
+    workspaceId: string,
+    taskId: string,
+    id: string,
+    patch: SubtaskPatch
+  ) {
+    const subtask = await this.requireSubtask(workspaceId, taskId, id)
+    const next: SubtaskRecord = { ...subtask, ...defined(patch) }
+    await this.repository.saveSubtask(next)
+    return next
+  }
+  async deleteSubtask(workspaceId: string, taskId: string, id: string) {
+    await this.requireSubtask(workspaceId, taskId, id)
+    await this.repository.deleteSubtask(workspaceId, id)
+  }
+
+  async listNotifications(
+    scope: Scope,
+    { page, pageSize }: PageQuery
+  ): Promise<Page<NotificationRecord>> {
+    const all = await this.notifications(scope)
+    const from = (page - 1) * pageSize
+    return {
+      items: all.slice(from, from + pageSize),
+      page,
+      pageSize,
+      total: all.length,
+    }
+  }
+  async setRead(scope: Scope, id: string, read: boolean) {
+    const found = (await this.notifications(scope)).find((n) => n.id === id)
+    if (!found) throw new NotFoundException("Notification not found.")
+    await this.repository.setActivityRead(
+      scope.workspaceId,
+      scope.userId,
+      [id],
+      read
+    )
+    return { ...found, read }
+  }
+  async readAll(scope: Scope) {
+    const ids = (await this.notifications(scope)).map((n) => n.id)
+    await this.repository.setActivityRead(
+      scope.workspaceId,
+      scope.userId,
+      ids,
+      true
+    )
+  }
+
+  private async notifications(scope: Scope): Promise<NotificationRecord[]> {
+    const [activity, read] = await Promise.all([
+      this.repository.listActivity(scope.workspaceId),
+      this.repository.readActivityIds(scope.workspaceId, scope.userId),
+    ])
+    return activity
+      .filter((a) => a.actorId !== scope.userId)
+      .map((a) => ({ ...a, read: read.has(a.id) }))
+  }
+  private record(
+    scope: Scope,
+    taskIds: string[],
+    action: ActivityRecord["action"]
+  ) {
+    const createdAt = new Date().toISOString()
+    return this.repository.addActivity(
+      taskIds.map((taskId) => ({
+        id: randomUUID(),
+        workspaceId: scope.workspaceId,
+        taskId,
+        actorId: scope.userId,
+        action,
+        createdAt,
+      }))
+    )
+  }
+  private async requireSubtask(
+    workspaceId: string,
+    taskId: string,
+    id: string
+  ) {
+    const subtask = (
+      await this.repository.listSubtasks(workspaceId, taskId)
+    ).find((s) => s.id === id)
+    if (!subtask) throw new NotFoundException("This subtask no longer exists.")
+    return subtask
+  }
   private async requireProject(workspaceId: string, id: string) {
     const project = (await this.repository.listProjects(workspaceId)).find(
       (p) => p.id === id

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
+import { connected } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import { localDay } from "../dashboard/model"
 import { inviteRoles } from "../dashboard/modules"
@@ -9,6 +10,9 @@ import { RecordForm } from "./record-form"
 export function TeamView() {
   const { data, open, save } = useWorkspace()
   const [expanded, setExpanded] = useState("")
+  const [copied, setCopied] = useState("")
+  const [uncopied, setUncopied] = useState("")
+  const manages = ["Owner", "Admin"].includes(data.viewer.role)
   return (
     <>
       <Card title="Members">
@@ -26,7 +30,8 @@ export function TeamView() {
                   <div className="min-w-0 flex-1">
                     <p className="font-medium wrap-anywhere">{member.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {member.role} · Active (demo)
+                      {member.role}
+                      {connected ? "" : " · Active (demo)"}
                     </p>
                   </div>
                   <span className="text-xs text-muted-foreground">
@@ -66,7 +71,9 @@ export function TeamView() {
       <section aria-label="Invite people" className="space-y-2">
         <h2 className="font-semibold">Invite people</h2>
         <p className="text-sm text-muted-foreground">
-          Demo only: no email is sent and no access is granted.
+          {connected
+            ? "The person signs up with this email, then opens the invitation link."
+            : "Demo only: no email is sent and no access is granted."}
         </p>
         <RecordForm
           label="Invite a person"
@@ -107,24 +114,62 @@ export function TeamView() {
               <span className="text-xs text-muted-foreground">
                 {invitation.role} · Pending
               </span>
+              {connected && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  aria-label={"Copy invitation link for " + invitation.email}
+                  onClick={async () => {
+                    const link =
+                      location.origin +
+                      "/accept-invitation?id=" +
+                      encodeURIComponent(invitation.id)
+                    try {
+                      await navigator.clipboard.writeText(link)
+                      setCopied(invitation.id)
+                      setUncopied("")
+                    } catch {
+                      setUncopied(link)
+                    }
+                  }}
+                >
+                  {copied === invitation.id ? "Copied" : "Copy link"}
+                </Button>
+              )}
               <Button
                 variant="destructive"
                 size="xs"
                 aria-label={"Revoke invitation for " + invitation.email}
-                onClick={() =>
-                  save({
-                    type: "remove",
-                    collection: "invitations",
-                    id: invitation.id,
-                  })
-                }
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "Revoke the invitation for " + invitation.email + "?"
+                    )
+                  )
+                    save({
+                      type: "remove",
+                      collection: "invitations",
+                      id: invitation.id,
+                    })
+                }}
               >
                 Revoke
               </Button>
             </li>
           ))}
         </ul>
-        {!data.invitations.length && <Empty>No pending invitations.</Empty>}
+        {uncopied && (
+          <p role="alert" className="text-sm wrap-anywhere select-all">
+            Could not copy. Copy this link yourself: {uncopied}
+          </p>
+        )}
+        {!data.invitations.length && (
+          <Empty>
+            {connected && !manages
+              ? "Only owners and admins can see invitations."
+              : "No pending invitations."}
+          </Empty>
+        )}
       </Card>
     </>
   )

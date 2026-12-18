@@ -88,7 +88,12 @@ export class WorkspaceGuard implements CanActivate {
     const roles = role.split(",")
     if (!allowed[permission].some((r) => roles.includes(r)))
       throw new ForbiddenException("Your role does not allow this.")
-    request.scope = { workspaceId, memberIds }
+    request.scope = {
+      workspaceId,
+      memberIds,
+      userId: session.user.id,
+      manager: allowed.manage.some((r) => roles.includes(r)),
+    }
     return true
   }
 

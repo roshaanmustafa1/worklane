@@ -28,3 +28,13 @@ The task table renders every matching row; pagination or virtualisation is neede
 Category 08 modules are browser-local: invitations are not delivered, roles are not enforced, documents are plain text without collaboration or history, the timer blocks overlap only within one browser, and lists have no pagination.
 
 Category 10: storage is in memory; queued email is lost on restart; rate limits are per process and see a reverse proxy as one client until trusted proxy addresses are configured; a removed member stays assigned to old tasks; tasks have no subtasks or comments API yet; there are no committed automated tests.
+
+QA report docs/QA_REPORT_CAT07-08.md: low findings C7-06 to C7-25 remain open.
+
+Category 10 update: committed API tests now exist. They use node:test, not Jest or Vitest as docs/testing/testing-strategy.md names, and run on memory storage; PostgreSQL integration and isolation suites are Category 11. The job queue is not durable (see docs/database/06-transactional-outbox.md). Trusted proxy depth is set with API_TRUST_PROXY.
+
+Category 11: lists are loaded per workspace and filtered and paged in the API, not in SQL. No outbox events or audit log entries are written yet. Better Auth rate limits and the job queue are still per process. The global tables need owner review.
+
+Category 11 web connection: every change reloads the whole workspace; other people's changes appear when the tab regains focus, not live. The interface does not hide actions a role cannot perform; the server refuses them with a message. Production needs the web app and API on the same site for the session cookie.
+
+Production backups (PITR, encryption, off-host copy, a dedicated BYPASSRLS backup role) are not set up; only a local logical restore drill has run.

@@ -68,3 +68,27 @@
 ## Unreleased — account screens
 
 - Added design-only sign-in, sign-up, password and invitation screens and a 404 page.
+
+## Unreleased — QA fixes and Category 10-F
+
+- Fixed project deletion with linked records, Timeline focus, the display-name field, Kanban page scrolling and the account-screen preview notice.
+- Added comment, subtask and notification endpoints.
+
+## Unreleased — Category 10-G
+
+- Added endpoints for documents, time tracking, issues, test cases and report summaries.
+
+## Unreleased — Categories 10-H and 10-I
+
+- Added background email jobs with retries and graceful shutdown.
+- Hardened logging, auth request size, headers and proxy handling, and added API tests.
+
+## Unreleased — Category 11 database
+
+- Added PostgreSQL storage with Prisma, migrations and row-level security.
+
+- Connected the web app and account screens to the API; added the workspace snapshot endpoint.
+
+Category 11 QA fixes (C11-01 to C11-10): honest forgot-password message without SMTP, timer refusal names the other workspace, account and team screen fixes, malformed invitation ids return 400.
+
+Category 11: development seed, and backup/restore scripts fixed and drilled locally.
