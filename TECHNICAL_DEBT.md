@@ -10,3 +10,21 @@
 | TD-06 | ESLint 9 receives an upstream support warning with current Next plugin       | Future compatibility risk                                   | Recheck supported ESLint range on dependency upgrade                                         |
 | TD-07 | Product terminology (workspace vs organization) and access roles are open    | Inconsistent UX/contracts/schema risk                       | Decide vocabulary and role model before business features                                    |
 | TD-08 | Performance/recovery/coverage figures in docs are proposals                  | Could be mistaken for approved guarantees                   | Obtain owner approval before treating as release criteria                                    |
+
+## Demo limitations
+
+The dashboard stores fictitious data per browser and workspace. The first visit seeds dates. Older tasks receive additive defaults for board and collaboration fields, but storage has no general schema migration or simultaneous editing support. Replace the demo provider with an authorized API before handling customer data.
+
+Category 06 comments and checklist updates are local-only; realtime delivery, server authorization, comment editing/deletion, mentions and attachments are deferred. Comments and activity have no pagination or retention limit yet. Browser storage quotas can reject writes; the UI retains drafts and shows errors. The browser retest of the QA fixes is pending.
+
+Accepted or deferred from the QA report: an open edit form can still overwrite a newer change from another tab (QA-08); decorative card borders stay below 3:1 contrast (QA-10); search has no arrow-key pattern and team workload counts open tasks only (QA-16); reopening a task returns it to To do and dialogs have no exit transition (QA-18).
+
+Category 07 project and workspace changes are browser-local, have no roles or permissions, and are not recorded in the activity log. Member management is not implemented.
+
+Open items from the Categories 02–06 retest: RT-01 (Profile panel needs two Escapes after a direct load), RT-03 (duplicate task ids are not removed on load), RT-04 (discard prompt after a reverted edit), RT-05 (repeated move message may not be re-announced), RT-06 (missing-task errors use storage wording) and RT-07 (cosmetics for hand-edited storage).
+
+The task table renders every matching row; pagination or virtualisation is needed for large lists. Timeline dates are edited with date fields, not by dragging, and task dependencies are deferred.
+
+Category 08 modules are browser-local: invitations are not delivered, roles are not enforced, documents are plain text without collaboration or history, the timer blocks overlap only within one browser, and lists have no pagination.
+
+Category 10: storage is in memory; queued email is lost on restart; rate limits are per process and see a reverse proxy as one client until trusted proxy addresses are configured; a removed member stays assigned to old tasks; tasks have no subtasks or comments API yet; there are no committed automated tests.

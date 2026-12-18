@@ -1,0 +1,266 @@
+"use client"
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useSyncExternalStore,
+  Suspense,
+} from "react"
+import { useSearchParams } from "next/navigation"
+import { useToast } from "@/components/ui/toast"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Button } from "@/components/ui/button"
+import { WorkspaceContext, type View } from "./context"
+import type {
+  Dashboard,
+  DashboardProvider,
+  Change,
+  Workspace as WorkspaceInfo,
+} from "./model"
+import { demoProvider } from "./data/demo-provider"
+import { saveErrorMessage } from "./data/errors"
+import { canonicalize, panelFromParams, showPanel, showView } from "./routing"
+import { AppShell } from "./layout/app-shell"
+import { DashboardContent } from "./dashboard-content"
+import { Panels } from "./panels/panels"
+
+export function WorkspaceApp() {
+  return (
+    <Suspense fallback={<LoadingWorkspace />}>
+      <WorkspaceRoute />
+    </Suspense>
+  )
+}
+
+// Survives the workspace remount, so a switch also counts as a view change.
+let lastView = ""
+
+function WorkspaceRoute() {
+  const params = useSearchParams()
+  // Saved workspaces exist only in the browser, so the server and the first
+  // client render both show the loading state.
+  const inBrowser = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  )
+  const [workspaces, setWorkspaces] = useState(() =>
+    typeof window === "undefined" ? [] : demoProvider.listWorkspaces()
+  )
+  const refresh = useCallback(
+    () => setWorkspaces(demoProvider.listWorkspaces()),
+    []
+  )
+  const workspace =
+    workspaces.find((w) => w.id === params.get("workspace")) ?? workspaces[0]
+  if (!inBrowser || !workspace) return <LoadingWorkspace />
+  return (
+    <Workspace
+      key={workspace.id}
+      id={workspace.id}
+      provider={demoProvider}
+      workspaces={workspaces}
+      refresh={refresh}
+      switchTo={(id) => showView(id, "Overview")}
+    />
+  )
+}
+function Workspace({
+  id,
+  provider,
+  workspaces,
+  refresh,
+  switchTo,
+}: {
+  id: string
+  provider: DashboardProvider
+  workspaces: WorkspaceInfo[]
+  refresh: () => void
+  switchTo: (id: string) => void
+}) {
+  const [data, setData] = useState<Dashboard>()
+  const [error, setError] = useState(false)
+  const params = useSearchParams()
+  const panel = panelFromParams(params)
+  const project = data?.projects.find((p) => p.id === params.get("project"))
+  const sections = [
+    "Kanban board",
+    "Task list",
+    "Calendar",
+    "Timeline",
+    "Notifications",
+    "Documents",
+    "Time",
+    "Reports",
+    "QA",
+    "My tasks",
+    "Team",
+    "Activity",
+    "Deadlines",
+    "Projects",
+    "Settings",
+  ] as const
+  const view: View = project
+    ? { project: project.id }
+    : (sections.find((s) => s === params.get("view")) ?? "Overview")
+  const toast = useToast()
+  useEffect(() => {
+    let active = true
+    function load() {
+      refresh()
+      provider
+        .load(id)
+        .then((result) => {
+          if (active) setData(result)
+        })
+        .catch(() => {
+          if (active) setError(true)
+        })
+    }
+    load()
+    const unsubscribe = provider.subscribe(id, load)
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [id, provider, refresh])
+  const viewName = typeof view === "string" ? view : (project?.name ?? "")
+  const workspaceName = data?.workspace.name
+  const panelId = typeof panel === "string" ? panel : panel?.id
+  useEffect(() => {
+    if (workspaceName) canonicalize(id, view, panel)
+    // view and panel are rebuilt each render; their names identify them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, workspaceName, viewName, panelId, params])
+  useEffect(() => {
+    if (!workspaceName) return
+    document.title = viewName + " · " + workspaceName + " | Worklane"
+    const next = id + "/" + viewName
+    const changed = lastView !== "" && lastView !== next
+    lastView = next
+    if (!changed) return
+    // Runs after a closing dialog or drawer has restored its own focus.
+    const timer = setTimeout(
+      () => document.getElementById("main-content")?.focus(),
+      100
+    )
+    return () => clearTimeout(timer)
+  }, [id, viewName, workspaceName])
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !panel) {
+        e.preventDefault()
+        showPanel("search")
+      }
+    }
+    window.addEventListener("keydown", shortcut)
+    return () => window.removeEventListener("keydown", shortcut)
+  }, [panel])
+  async function save(change: Change, inline = false) {
+    try {
+      setData(await provider.update(id, change))
+      return null
+    } catch (reason) {
+      const message = saveErrorMessage(reason)
+      if (!inline)
+        toast.add({ title: "Could not save changes", description: message })
+      return message
+    }
+  }
+  async function manage(action: () => Promise<void>) {
+    try {
+      await action()
+      return null
+    } catch (reason) {
+      return saveErrorMessage(reason)
+    }
+  }
+  const createWorkspace = (name: string) =>
+    manage(async () => {
+      const created = await provider.createWorkspace(name)
+      refresh()
+      switchTo(created.id)
+    })
+  const renameWorkspace = (name: string) =>
+    manage(async () => {
+      await provider.renameWorkspace(id, name)
+      refresh()
+      setData(await provider.load(id))
+    })
+  const deleteWorkspace = () =>
+    manage(async () => {
+      await provider.deleteWorkspace(id)
+      const next = provider.listWorkspaces()[0]
+      if (next) switchTo(next.id)
+      refresh()
+    })
+  function navigate(next: View) {
+    showView(id, next)
+  }
+  if (error)
+    return (
+      <main className="space-y-4 p-10">
+        <p role="alert">
+          Unable to load the demo. The data saved in this browser could not be
+          read. Retry, or reset this workspace to the sample data.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => location.reload()}>Retry</Button>
+          <Button
+            variant="outline"
+            onClick={() => provider.reset(id).then(() => location.reload())}
+          >
+            Reset demo data
+          </Button>
+          {workspaces
+            .filter((w) => w.id !== id)
+            .map((w) => (
+              <Button key={w.id} variant="ghost" onClick={() => switchTo(w.id)}>
+                Open {w.name}
+              </Button>
+            ))}
+        </div>
+      </main>
+    )
+  if (!data) return <LoadingWorkspace />
+  return (
+    <WorkspaceContext.Provider
+      value={{
+        data,
+        workspaces,
+        switchTo,
+        createWorkspace,
+        renameWorkspace,
+        deleteWorkspace,
+        save,
+        view,
+        navigate,
+        panel,
+        open: showPanel,
+      }}
+    >
+      <p role="status" className="sr-only">
+        {viewName} · {data.workspace.name}
+      </p>
+      <AppShell>
+        <DashboardContent />
+      </AppShell>
+      <Panels />
+    </WorkspaceContext.Provider>
+  )
+}
+function LoadingWorkspace() {
+  return (
+    <main
+      aria-busy="true"
+      aria-label="Loading workspace"
+      className="space-y-6 p-8"
+    >
+      <p role="status" className="sr-only">
+        Loading workspace…
+      </p>
+      <Skeleton className="h-12 w-60" />
+      <Skeleton className="h-64" />
+    </main>
+  )
+}

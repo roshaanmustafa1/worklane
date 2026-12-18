@@ -7,3 +7,64 @@
 - Added centralized product, architecture, task, handoff, design, and technical debt documentation.
 - Corrected default function privilege setup to execute in the target application database and reconciled role login documentation with SQL behavior.
 - No business features, authentication, production database models, or deployment workflows are implemented.
+
+## Unreleased — Category 02-A
+
+- Added a responsive design system preview, Geist typography, central Tailwind theme tokens and a light, dark and system selector.
+- Added reusable form, menu, dialog, tooltip, notification and loading components using the existing web dependencies.
+
+## Unreleased — Categories 03 and 04
+
+- Added responsive navigation, workspace switching, project views, search, notifications and profile appearance controls.
+- Moved the component library to /design-system and made the personalized dashboard the home page.
+- Added local demo tasks, project progress, deadlines, activity, team workload and widget visibility preferences.
+- Fixed dropdown dismissal and active navigation styling. Added workspace and view selection to the URL.
+
+## Unreleased — Category 05-A
+
+- Added Kanban board navigation and four task stages with drag handles, keyboard movement, inline editing, filters and sorting.
+- Added labels, priority and assignee controls to board cards. The dashboard and board share stored tasks and completion state.
+- Changed light navigation to a white surface with a mint selection.
+
+## Unreleased — Category 06-A
+
+- Replaced the task summary dialog with responsive, lazy-loaded task details shared by board and dashboard entry points.
+- Added editable task properties and description, checklist creation/completion/removal, comments and task activity.
+- Preserved collaboration data during board edits and added defaults for older saved demo tasks. Save failures retain drafts with inline feedback.
+- Added a shared textarea primitive and optional dialog width styling. No dependencies added; checks not run by owner instruction.
+
+## Unreleased — QA fixes for Categories 02–06
+
+- Fixed saving descriptions and posting comments.
+- Damaged or incomplete saved data now gets defaults or a reset option instead of crashing.
+- Open dialogs and tasks are part of the URL, so Back closes them and refresh keeps them.
+- Added inline save and validation errors, focus handling, view announcements, tooltip semantics and cross-tab refresh.
+- Fixed the lint and typecheck failures.
+
+## Unreleased — Category 07-A
+
+- Added a Projects view to create, edit, archive, restore and delete projects.
+- Added a Settings view to create, rename and delete workspaces.
+- Archived projects are hidden from navigation and new-task pickers; their tasks stay visible.
+- The error page now resets only the current workspace.
+
+## Unreleased — Categories 08-A to 08-C
+
+- Added a task table and list with sorting, filters, column choice, selection and bulk updates.
+- Added month and week calendar views with due-date editing.
+- Added a project timeline with start dates and schedule editing.
+
+## Unreleased — Categories 08-D to 08-J
+
+- Added a team directory with demo invitations and a full notifications screen.
+- Added text documents, a task timer with manual entries and a weekly timesheet, and reports.
+- Added manual issue and test-case tracking, plus profile and notification preferences.
+
+## Unreleased — Categories 10-A to 10-E
+
+- Added email and password accounts, workspaces, roles and invitations with Better Auth.
+- Added a tenant-scoped projects and tasks API with validation, rate limiting and request logs.
+
+## Unreleased — account screens
+
+- Added design-only sign-in, sign-up, password and invitation screens and a 404 page.

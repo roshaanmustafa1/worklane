@@ -1,0 +1,110 @@
+import { betterAuth } from "better-auth"
+import { memoryAdapter } from "better-auth/adapters/memory"
+import { organization } from "better-auth/plugins"
+import { createAccessControl } from "better-auth/plugins/access"
+import {
+  adminAc,
+  defaultStatements,
+  memberAc,
+  ownerAc,
+} from "better-auth/plugins/organization/access"
+import { CLIENT_IP_HEADER } from "../common/http.js"
+import type { Config } from "../config.js"
+import type { Mailer } from "../mail/mailer.js"
+
+const access = createAccessControl(defaultStatements)
+const roles = {
+  owner: access.newRole(ownerAc.statements),
+  admin: access.newRole(adminAc.statements),
+  member: access.newRole(memberAc.statements),
+  viewer: access.newRole(memberAc.statements),
+}
+
+/**
+ * Better Auth owns users, sessions, workspaces (organizations), memberships
+ * and invitations. Storage is in memory until Category 11.
+ */
+export function createAuth(
+  config: Config,
+  mailer: Mailer,
+  onWorkspaceDeleted: (workspaceId: string) => Promise<void>
+) {
+  const tables = {
+    user: [],
+    session: [],
+    account: [],
+    verification: [],
+    organization: [],
+    member: [],
+    invitation: [],
+    rateLimit: [],
+  }
+  return betterAuth({
+    appName: "Worklane",
+    baseURL: config.apiUrl,
+    basePath: "/api/auth",
+    secret: config.secret,
+    database: memoryAdapter(tables),
+    trustedOrigins: [config.appUrl],
+    rateLimit: { enabled: true },
+    advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 10,
+      maxPasswordLength: 128,
+      // Without a mail server nobody could verify, so development skips it.
+      requireEmailVerification: Boolean(config.smtp),
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        mailer.send({
+          to: user.email,
+          subject: "Reset your Worklane password",
+          text:
+            "Use this link to choose a new password:\n" +
+            url +
+            "\n\nIf you did not ask for this, ignore this email.",
+        })
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: Boolean(config.smtp),
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: async ({ user, url }) => {
+        mailer.send({
+          to: user.email,
+          subject: "Confirm your Worklane email",
+          text: "Confirm your email address:\n" + url,
+        })
+      },
+    },
+    plugins: [
+      organization({
+        ac: access,
+        roles,
+        creatorRole: "owner",
+        cancelPendingInvitationsOnReInvite: true,
+        requireEmailVerificationOnInvitation: Boolean(config.smtp),
+        sendInvitationEmail: async (data) => {
+          mailer.send({
+            to: data.email,
+            subject: "You are invited to a Worklane workspace",
+            text:
+              data.inviter.user.name +
+              " invited you to " +
+              data.organization.name +
+              ":\n" +
+              config.appUrl +
+              "/accept-invitation?id=" +
+              encodeURIComponent(data.id),
+          })
+        },
+        organizationHooks: {
+          afterDeleteOrganization: async (data) => {
+            await onWorkspaceDeleted(data.organization.id)
+          },
+        },
+      }),
+    ],
+  })
+}
+export type Auth = ReturnType<typeof createAuth>

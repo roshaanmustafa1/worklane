@@ -1,0 +1,36 @@
+import { useWorkspace } from "../context"
+import { Avatar, Card } from "../shared"
+export function Team() {
+  const { data } = useWorkspace()
+  return (
+    <Card
+      title="Team"
+      action={
+        <span className="text-xs text-muted-foreground">
+          {data.members.length} members
+        </span>
+      }
+    >
+      {data.members.map((member) => {
+        const count = data.tasks.filter(
+          (t) => t.owner === member.id && !t.done
+        ).length
+        return (
+          <div
+            key={member.id}
+            className="flex items-center gap-3 border-t py-3 text-sm"
+          >
+            <Avatar member={member} />
+            <div>
+              <p className="font-medium">{member.name}</p>
+              <p className="text-xs text-muted-foreground">{member.role}</p>
+            </div>
+            <span className="ms-auto text-xs text-muted-foreground">
+              {count} open
+            </span>
+          </div>
+        )
+      })}
+    </Card>
+  )
+}

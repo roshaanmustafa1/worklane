@@ -8,51 +8,28 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# Worklane Repository Guidelines
+# Worklane
 
-## Project direction
+Commercial multi-tenant project and team collaboration SaaS. Deliver web frontend first, backend business logic second, native mobile third.
 
-- Worklane is a commercial multi-tenant project and team collaboration SaaS.
-- Deliver the web frontend first, backend business logic second, and native mobile third.
-- Keep frontend data behind typed providers so mock and API implementations can be exchanged without UI rewrites.
-- Read `PROJECT_CONTEXT.md`, `ARCHITECTURE.md`, `TASK_TRACKER.md`, and `HANDOFF.md` before starting a category.
+## Structure and coding
 
-## Structure
+- apps/web owns Next.js App Router UI. apps/api owns NestJS. packages/types, packages/validation and packages/api-contracts are framework-independent. Root owns workspace tooling.
+- Use strict TypeScript with shared defaults and app-specific compiler options. Shared packages must not import app code.
+- Separate features, UI, routes and data providers. Keep business data behind typed mock/API providers.
+- Use named shared exports, explicit boundary types and Zod where runtime validation is needed.
+- Use Tailwind and semantic globals.css tokens, accessible HTML, keyboard support and reduced motion.
+- Use pnpm only. Keep pnpm-lock.yaml aligned with manifests and add dependencies only when needed. Run workspace commands from the root.
+- Read secrets from environment variables. Document them in the owning app's .env.example with safe placeholders. Never expose credentials in logs, examples, fixtures or commits.
+- Use Conventional Commits and distinguish implemented behavior from plans.
 
-- `apps/web` contains the Next.js App Router application and its UI.
-- `apps/api` contains the NestJS API application.
-- `packages/types`, `packages/validation`, and `packages/api-contracts` contain shared, framework-independent contracts.
-- Root workspace and tooling configuration is shared across all packages.
+## Workflow and preservation
 
-## Conventions
-
-- Use TypeScript with the shared strict compiler settings. Keep app-specific compiler options in the app's `tsconfig.json`.
-- Keep business and transport concerns in their owning app. Put reusable API types and schemas in `packages/` without importing app code.
-- Read secrets from environment variables. Commit only `.env.example` files with safe placeholders; never commit real credentials.
-- Check `git status` before and after changes. Preserve unrelated work. Do not change branches, merge, commit, or push without explicit authorization.
-- Run workspace tasks from the repository root with `pnpm dev`, `pnpm build`, `pnpm lint`, and `pnpm typecheck`.
-- Keep components, features, shared UI, data providers, and application routing in separate modules; avoid business data embedded in presentation components.
-- Use named exports for shared modules, explicit return/data types at package boundaries, and Zod schemas for runtime input validation when a feature needs validation.
-- Use semantic design tokens, accessible HTML, keyboard support, and reduced-motion preferences for UI work.
-- Use `pnpm` only; update `pnpm-lock.yaml` with manifest changes. Do not add dependencies until a task needs them.
-- Document environment variables in the owning app's `.env.example`; never put credentials in examples, logs, fixtures, or commits.
-- Use Conventional Commit messages. Keep documentation accurate about what is implemented versus planned.
-
-## Sequential agent workflow
-
-- Only one coding agent works in the repository at a time. Follow the order recorded in `HANDOFF.md`; do not launch parallel agents or create additional worktrees unless the owner changes this policy.
-- Respect file ownership: the active agent may modify files required by its assigned category, but must preserve unrelated staged, unstaged, untracked, and ignored local work.
-- Before changes, inspect `git status`, branch/history, relevant files, and existing instructions. Make a local recoverable backup before broad integration or restructuring.
-- Never run `git clean`, `git reset --hard`, force push, or destructive checkout operations. Never use `git add -A`. Do not commit, merge, or push without explicit authorization.
-- At each meaningful checkpoint, update `HANDOFF.md`, `TASK_TRACKER.md`, `CHANGELOG.md`, and `TECHNICAL_DEBT.md` as applicable.
-- Validate only with checks relevant to the task, report commands and results accurately, and label checks not run or blocked. Do not claim browser or database validation without running it.
-- Handoff notes must include branch, status, changed files, commands/results, unresolved decisions, and one exact next task.
-
-## Efficient Agent Workflow
-
-- Search for filenames and symbols before reading files. Read only relevant sections and bounded ranges; avoid re-reading unchanged content.
-- Keep terminal output focused on relevant diagnostics and errors.
-- For Next.js work, consult only the relevant installed documentation sections when version-specific behavior needs verification. Reuse reliable context already established for the same version.
-- Prefer source inspection for code changes. Use browser verification only when visual behavior, interaction, or runtime validation requires it, and honor explicit browser-use restrictions.
-- Do not generate or run tests unless requested. Do run builds or validations explicitly required by the task.
-- Launch subagents only when parallel work clearly benefits the task and the environment permits it. Avoid redundant tool calls and patches.
+- One coding agent at a time. Follow HANDOFF.md. No parallel agents or additional worktrees unless the owner changes this policy.
+- At category start, consult relevant sections of PROJECT_CONTEXT.md, ARCHITECTURE.md, TASK_TRACKER.md and HANDOFF.md. Reuse unchanged context.
+- Inspect applicable instructions, relevant files, Git status, branch and history before changes. Check status afterward. Preserve unrelated staged, unstaged, untracked and ignored work within file ownership.
+- Make a recoverable local backup before broad integration/restructuring.
+- Never use git clean, git reset --hard, git add -A, force push or destructive checkout. Branch changes, commits, merges and pushes require explicit authorization.
+- Update HANDOFF.md, TASK_TRACKER.md, CHANGELOG.md and TECHNICAL_DEBT.md at meaningful checkpoints as applicable. Handoff includes branch, status, files, commands/results, decisions and next task.
+- Honor user-level browser/testing restrictions. Run requested checks and accurately report passed, failed, blocked or unrun checks.
+- Search before reading, use bounded output, avoid redundant calls and retain the framework-managed instructions above.

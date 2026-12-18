@@ -1,0 +1,156 @@
+import { useState } from "react"
+import { Select } from "@/components/ui/select"
+import { useWorkspace } from "../dashboard/context"
+import { localDay, priorities, stages } from "../dashboard/model"
+import { formatMinutes } from "../dashboard/modules"
+import { Card, Empty } from "../dashboard/shared"
+
+type Row = { label: string; value: number; text?: string }
+
+/** One-hue bar list. Every value is written out, so it reads without colour. */
+function Bars({
+  title,
+  rows,
+  max,
+}: {
+  title: string
+  rows: Row[]
+  max?: number
+}) {
+  const top = max ?? Math.max(...rows.map((r) => r.value), 0)
+  return (
+    <Card title={title}>
+      {rows.length && top > 0 ? (
+        <ul>
+          {rows.map((row) => (
+            <li key={row.label} className="space-y-1 border-t py-2 text-sm">
+              <div className="flex justify-between gap-3">
+                <span className="min-w-0 wrap-anywhere">{row.label}</span>
+                <span className="shrink-0 text-muted-foreground tabular-nums">
+                  {row.text ?? row.value}
+                </span>
+              </div>
+              <div aria-hidden className="h-2 rounded-sm bg-muted">
+                <div
+                  className="h-full rounded-e-sm bg-primary"
+                  style={{ width: (row.value / top) * 100 + "%" }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>Nothing to report for these filters.</Empty>
+      )}
+    </Card>
+  )
+}
+
+export function ReportsView() {
+  const { data } = useWorkspace()
+  const [project, setProject] = useState("")
+  const [owner, setOwner] = useState("")
+  const tasks = data.tasks.filter(
+    (t) => (!project || t.project === project) && (!owner || t.owner === owner)
+  )
+  const open = tasks.filter((t) => !t.done)
+  const projects = data.projects.filter((p) => !project || p.id === project)
+  const minutes = (ids: Set<string>) =>
+    data.timeEntries
+      .filter((e) => ids.has(e.task))
+      .reduce((n, e) => n + e.minutes, 0)
+  const tiles = [
+    ["Tasks", tasks.length],
+    ["Completed", tasks.length - open.length],
+    ["Overdue", open.filter((t) => t.due < localDay()).length],
+    ["Time logged", formatMinutes(minutes(new Set(tasks.map((t) => t.id))))],
+  ]
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        <Select
+          aria-label="Project"
+          value={project}
+          onChange={(e) => setProject(e.target.value)}
+        >
+          <option value="">All projects</option>
+          {data.projects.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Assignee"
+          value={owner}
+          onChange={(e) => setOwner(e.target.value)}
+        >
+          <option value="">All assignees</option>
+          {data.members.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map(([label, value]) => (
+          <div key={label} className="rounded-xl border bg-card p-4">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-2xl font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Bars
+          title="Project progress"
+          max={100}
+          rows={projects.flatMap((p) => {
+            const list = tasks.filter((t) => t.project === p.id)
+            if (!list.length) return []
+            const done = list.filter((t) => t.done).length
+            const percent = Math.round((done / list.length) * 100)
+            return [
+              {
+                label: p.name,
+                value: percent,
+                text: done + " of " + list.length + " · " + percent + "%",
+              },
+            ]
+          })}
+        />
+        <Bars
+          title="Tasks by status"
+          rows={stages.map((s) => ({
+            label: s,
+            value: tasks.filter((t) => t.stage === s).length,
+          }))}
+        />
+        <Bars
+          title="Open tasks by priority"
+          rows={priorities.map((p) => ({
+            label: p,
+            value: open.filter((t) => t.priority === p).length,
+          }))}
+        />
+        <Bars
+          title="Open workload"
+          rows={data.members.map((m) => ({
+            label: m.name,
+            value: open.filter((t) => t.owner === m.id).length,
+          }))}
+        />
+        <Bars
+          title="Time by project"
+          rows={projects.flatMap((p) => {
+            const ids = tasks.filter((t) => t.project === p.id).map((t) => t.id)
+            const value = minutes(new Set(ids))
+            return value
+              ? [{ label: p.name, value, text: formatMinutes(value) }]
+              : []
+          })}
+        />
+      </div>
+    </>
+  )
+}
