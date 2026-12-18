@@ -11,7 +11,7 @@ GitHub only runs workflows from `.github/`, so nothing here executes. Activation
 
 ## Prerequisites
 
-- pnpm workspace with `pnpm-lock.yaml`, `turbo.json` and `packageManager` in `package.json`
+- pnpm workspace with `pnpm-lock.yaml`, `turbo.json` and `packageManager` in `package.json` (present)
 - Root `format:check` script
 - Turborepo tasks: `lint`, `typecheck`, `test:unit`, `test:integration`, `test:isolation`, `test:e2e`, `build`, `db:migrate:deploy`, `db:drift:check`
 - `turbo.json` passes `DATABASE_URL`, `DIRECT_URL` and `WORKER_DATABASE_URL` through to the database tasks
@@ -19,7 +19,7 @@ GitHub only runs workflows from `.github/`, so nothing here executes. Activation
 - Repository variable `GITLEAKS_SHA256`
 - Default branch `main`
 
-**The current repository meets none of these, so the workflows would fail if copied today.**
+**The workspace, lockfile, package manager metadata, root format command and base lint/typecheck/build tasks exist. The test and database tasks, database CI migration placement, `GITLEAKS_SHA256`, `main` default branch, and pinned PostgreSQL image digest are still missing or undecided, so the workflows would fail if copied today.**
 
 ## Activation
 

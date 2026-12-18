@@ -4,7 +4,7 @@ Status: **proposed baseline** (Category 01-C). Nothing here is enforced until th
 
 ## Current repository state
 
-When this work started the repository was a single Next.js 16 + shadcn/ui starter managed with npm. NestJS, Prisma, PostgreSQL, Docker, pnpm and Turborepo were **not present**. Other agents began a monorepo restructure and a database layer while these documents were being written. These documents describe the target stack. See [integration dependencies](../devops/integration-dependencies.md).
+The repository now contains a pnpm/Turborepo workspace with Next.js in `apps/web`, a NestJS foundation in `apps/api`, shared TypeScript packages, and PostgreSQL reference assets. Security controls below remain proposed unless code, tests, and active CI enforce them. Prisma is not installed, and the CI templates remain inactive. See [integration dependencies](../devops/integration-dependencies.md).
 
 ## Documents
 
