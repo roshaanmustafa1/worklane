@@ -8,11 +8,11 @@ Status: **Proposed — pending architecture approval.**
 
 Alternatives considered:
 
-| Option | Why not (now) |
-| --- | --- |
-| Database-per-tenant | Operationally heavy for a SaaS with many small tenants; migrations fan out; pooling per tenant is expensive. Keep as a future "dedicated tenant" tier — the `tenant_id` design does not prevent moving a tenant out. |
-| Schema-per-tenant | Migration fan-out, catalog bloat, Prisma does not support dynamic schemas well. |
-| `tenant_id` + app filters only | One missed `where` leaks data. Not acceptable for a commercial product. |
+| Option                         | Why not (now)                                                                                                                                                                                                        |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database-per-tenant            | Operationally heavy for a SaaS with many small tenants; migrations fan out; pooling per tenant is expensive. Keep as a future "dedicated tenant" tier — the `tenant_id` design does not prevent moving a tenant out. |
+| Schema-per-tenant              | Migration fan-out, catalog bloat, Prisma does not support dynamic schemas well.                                                                                                                                      |
+| `tenant_id` + app filters only | One missed `where` leaks data. Not acceptable for a commercial product.                                                                                                                                              |
 
 "Tenant" is the isolation unit (the customer account / workspace). Its business name (organization vs workspace) is an open product decision; the database column is `tenant_id` regardless.
 
@@ -26,13 +26,13 @@ Alternatives considered:
 
 ## Fail-closed behaviour (tested)
 
-| Situation | Result |
-| --- | --- |
-| No tenant set | `app.current_tenant_id()` is NULL → zero rows visible, inserts rejected |
-| Tenant A context reading tenant B rows | zero rows |
-| Tenant A context inserting a row with tenant B id | rejected by `WITH CHECK` |
-| Malformed tenant id | error (invalid uuid), not "all rows" |
-| Reference to another tenant's row | FK violation |
+| Situation                                         | Result                                                                  |
+| ------------------------------------------------- | ----------------------------------------------------------------------- |
+| No tenant set                                     | `app.current_tenant_id()` is NULL → zero rows visible, inserts rejected |
+| Tenant A context reading tenant B rows            | zero rows                                                               |
+| Tenant A context inserting a row with tenant B id | rejected by `WITH CHECK`                                                |
+| Malformed tenant id                               | error (invalid uuid), not "all rows"                                    |
+| Reference to another tenant's row                 | FK violation                                                            |
 
 `set_config(..., is_local => true)` scopes the value to the current transaction, so it cannot leak to the next user of a pooled connection. **Never use session-level `SET`/`set_config(..., false)`.**
 
@@ -40,25 +40,25 @@ Alternatives considered:
 
 There is no `BYPASSRLS` role in the runtime. Needs are met narrowly:
 
-* **Outbox relay / retention** (`worklane_worker`): explicit policy `relay_all` on `outbox_events` only; no access to business tables or audit.
-* **System jobs that touch many tenants** (billing, digests): enumerate tenant ids from a function/table the job is allowed to read, then run **one transaction per tenant** with the context set. No job runs "across" tenants in a single statement.
-* **Support/admin tooling:** impersonation = set the tenant context to the target tenant and record an `audit_log` entry with `actor_type = 'support'`. A separate approved design is required before any role that can read multiple tenants at once.
-* **Migrations:** run as `worklane_owner` through a direct connection; subject to `FORCE RLS` too, so data-fixing migrations must set the tenant context or use an explicit, reviewed policy change.
-* **Analytics/BI:** read replica + `worklane_readonly` with per-tenant context, or an ETL that exports through the outbox. No ad-hoc access to the primary.
+- **Outbox relay / retention** (`worklane_worker`): explicit policy `relay_all` on `outbox_events` only; no access to business tables or audit.
+- **System jobs that touch many tenants** (billing, digests): enumerate tenant ids from a function/table the job is allowed to read, then run **one transaction per tenant** with the context set. No job runs "across" tenants in a single statement.
+- **Support/admin tooling:** impersonation = set the tenant context to the target tenant and record an `audit_log` entry with `actor_type = 'support'`. A separate approved design is required before any role that can read multiple tenants at once.
+- **Migrations:** run as `worklane_owner` through a direct connection; subject to `FORCE RLS` too, so data-fixing migrations must set the tenant context or use an explicit, reviewed policy change.
+- **Analytics/BI:** read replica + `worklane_readonly` with per-tenant context, or an ETL that exports through the outbox. No ad-hoc access to the primary.
 
 ## Global tables register
 
 Tables without `tenant_id` are exceptions and must be listed here **and** in `scripts/verify-conventions.sql`.
 
-| Table | Reason |
-| --- | --- |
+| Table          | Reason                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------- |
 | `inbox_events` | Consumer idempotency ledger; contains only consumer name + event id; worker-only grants. |
 
 Expected future entries (decided with the business schema, not now): `users` (identity spans tenants; login happens before tenant is known), `tenants` (policy by `id = app.current_tenant_id()`; created by setting the new tenant's id as context first), plans/feature catalogues. Each needs explicit review: global tables are outside RLS protection and must hold no tenant content.
 
 ## Indexing under tenancy
 
-`tenant_id` is the leading column of every secondary index and every unique constraint on tenant data (a unique name is unique *per tenant*, not globally). See 03.
+`tenant_id` is the leading column of every secondary index and every unique constraint on tenant data (a unique name is unique _per tenant_, not globally). See 03.
 
 ## Mobile/offline note
 

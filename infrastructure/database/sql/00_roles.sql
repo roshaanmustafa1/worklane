@@ -2,7 +2,7 @@
 --   psql -v ON_ERROR_STOP=1 -v owner_password=... -v app_password=... \
 --        -v worker_password=... -v readonly_password=... -f 00_roles.sql
 -- Passwords are supplied by the secret manager; never commit them.
--- Roles are NOLOGIN-safe by default: a password is only set when the variable is provided.
+-- All four roles are login roles in this local foundation; provide passwords through the secret manager.
 
 DO $$
 DECLARE r text;
@@ -11,7 +11,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
       EXECUTE format('CREATE ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS INHERIT', r);
     ELSE
-      EXECUTE format('ALTER ROLE %I NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS', r);
+      EXECUTE format('ALTER ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS INHERIT', r);
     END IF;
   END LOOP;
 END $$;
@@ -33,6 +33,3 @@ ALTER ROLE worklane_worker   SET idle_in_transaction_session_timeout = '60s';
 ALTER ROLE worklane_readonly SET statement_timeout = '30s';
 ALTER ROLE worklane_readonly SET default_transaction_read_only = on;
 ALTER ROLE worklane_readonly SET idle_in_transaction_session_timeout = '30s';
-
--- Functions are executable by PUBLIC by default; require explicit grants for objects the owner creates.
-ALTER DEFAULT PRIVILEGES FOR ROLE worklane_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;

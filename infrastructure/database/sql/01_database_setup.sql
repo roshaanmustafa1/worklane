@@ -15,6 +15,9 @@ CREATE SCHEMA IF NOT EXISTS app AUTHORIZATION worklane_owner;
 REVOKE ALL ON SCHEMA app FROM PUBLIC;
 GRANT USAGE ON SCHEMA app TO worklane_app, worklane_worker, worklane_readonly;
 
+-- Default privileges are database-scoped; run this while connected to the application database.
+ALTER DEFAULT PRIVILEGES FOR ROLE worklane_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+
 -- Objects created later by the migration role. Sensitive tables (outbox, audit) tighten these in their migration.
 ALTER DEFAULT PRIVILEGES FOR ROLE worklane_owner IN SCHEMA public
   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO worklane_app;

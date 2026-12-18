@@ -2,16 +2,16 @@
 
 Database assets for Worklane. Architecture and rationale: [`docs/database/`](../../docs/database/README.md).
 
-| Path | Purpose |
-| --- | --- |
-| `sql/00_roles.sql` | Cluster roles (`worklane_owner/app/worker/readonly`), timeouts, default function privileges. Passwords via psql variables |
-| `sql/01_database_setup.sql` | Per-database grants, `app` schema, default table privileges |
-| `migrations/0001_foundation.sql` | Helper functions (uuid v7, tenant context, triggers, RLS helper), outbox, inbox, partitioned audit log. To become the first Prisma migration |
-| `scripts/verify-conventions.sql` | CI convention checks; any returned row = failure |
-| `scripts/backup-logical.sh`, `restore-verify.sh` | Logical dump and restore-drill helpers |
-| `pgbouncer/pgbouncer.ini` | Reference transaction-pooling settings |
-| `prisma/foundation.reference.prisma` | Reference Prisma mapping of foundation tables (not a build input) |
-| `docker-compose.yml`, `init/`, `.env.example` | Local development PostgreSQL 17 |
+| Path                                             | Purpose                                                                                                                                      |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sql/00_roles.sql`                               | Cluster roles (`worklane_owner/app/worker/readonly`), timeouts, default function privileges. Passwords via psql variables                    |
+| `sql/01_database_setup.sql`                      | Per-database grants, `app` schema, default table privileges                                                                                  |
+| `migrations/0001_foundation.sql`                 | Helper functions (uuid v7, tenant context, triggers, RLS helper), outbox, inbox, partitioned audit log. To become the first Prisma migration |
+| `scripts/verify-conventions.sql`                 | CI convention checks; any returned row = failure                                                                                             |
+| `scripts/backup-logical.sh`, `restore-verify.sh` | Logical dump and restore-drill helpers                                                                                                       |
+| `pgbouncer/pgbouncer.ini`                        | Reference transaction-pooling settings                                                                                                       |
+| `prisma/foundation.reference.prisma`             | Reference Prisma mapping of foundation tables (not a build input)                                                                            |
+| `docker-compose.yml`, `init/`, `.env.example`    | Local development PostgreSQL 17                                                                                                              |
 
 ## Local setup
 

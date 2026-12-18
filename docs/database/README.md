@@ -4,17 +4,17 @@ PostgreSQL + Prisma, multi-tenant, serving web now and Android/iOS later. **Arch
 
 ## Documents
 
-| # | Document | Covers |
-| --- | --- | --- |
-| 01 | [Conventions](01-conventions.md) | naming, keys, FKs, timestamps, types, Prisma mapping |
-| 02 | [Multi-tenancy](02-multi-tenancy.md) | isolation strategy, RLS, roles, global-table register |
-| 03 | [Indexing & constraints](03-indexing-and-constraints.md) | index/constraint standards, new-table checklist |
-| 04 | [Migrations & rollback](04-migrations-and-rollback.md) | pipeline, expand/contract, rollback procedure |
-| 05 | [Transactions & concurrency](05-transactions-and-concurrency.md) | boundaries, optimistic locking, retries |
-| 06 | [Transactional outbox](06-transactional-outbox.md) | table, producer/relay contracts, retention |
-| 07 | [Soft delete, archival, audit](07-soft-delete-archival-audit.md) | deletion model, audit log, retention |
-| 08 | [Pooling & backup](08-pooling-and-backup.md) | pooler topology, sizing, PITR/RPO/RTO |
-| 09 | [NestJS integration](09-nestjs-integration.md) | module layout, transaction primitive, tests |
+| #   | Document                                                         | Covers                                                |
+| --- | ---------------------------------------------------------------- | ----------------------------------------------------- |
+| 01  | [Conventions](01-conventions.md)                                 | naming, keys, FKs, timestamps, types, Prisma mapping  |
+| 02  | [Multi-tenancy](02-multi-tenancy.md)                             | isolation strategy, RLS, roles, global-table register |
+| 03  | [Indexing & constraints](03-indexing-and-constraints.md)         | index/constraint standards, new-table checklist       |
+| 04  | [Migrations & rollback](04-migrations-and-rollback.md)           | pipeline, expand/contract, rollback procedure         |
+| 05  | [Transactions & concurrency](05-transactions-and-concurrency.md) | boundaries, optimistic locking, retries               |
+| 06  | [Transactional outbox](06-transactional-outbox.md)               | table, producer/relay contracts, retention            |
+| 07  | [Soft delete, archival, audit](07-soft-delete-archival-audit.md) | deletion model, audit log, retention                  |
+| 08  | [Pooling & backup](08-pooling-and-backup.md)                     | pooler topology, sizing, PITR/RPO/RTO                 |
+| 09  | [NestJS integration](09-nestjs-integration.md)                   | module layout, transaction primitive, tests           |
 
 Assets live in `infrastructure/database/` (see its README).
 
@@ -29,12 +29,12 @@ Assets live in `infrastructure/database/` (see its README).
 7. **Soft delete ≠ archive ≠ purge**; append-only, monthly-partitioned **audit log** written in the business transaction.
 8. **Transaction-mode pooling**; PITR with RPO ≤ 5 min / RTO ≤ 1 h (proposed); quarterly restore drills.
 
-## Integration dependencies on the other agent (not done here)
+## Integration dependencies (not implemented yet)
 
-* Final location of Prisma schema/migrations and the database package (no `apps/`, `packages/`, Prisma or NestJS exist yet; root is a single Next.js app).
-* Adding `prisma` / `@prisma/client` (and driver adapter if required) — dependency approval is outside this task.
-* Root scripts/CI for `migrate deploy`, `verify-conventions.sql`, and the isolation test suite; `.env` handling and ignore rules at repo root.
-* Choice of broker/queue for the outbox relay, hosting provider, and Node/PostgreSQL versions in CI.
+- Final location of Prisma schema/migrations and the database package. `apps/api` is currently a NestJS skeleton; Prisma is not installed.
+- Adding `prisma` / `@prisma/client` (and driver adapter if required) — dependency approval is outside this task.
+- Root scripts/CI for `migrate deploy`, `verify-conventions.sql`, and the isolation test suite; `.env` handling and ignore rules at repo root.
+- Choice of broker/queue for the outbox relay, hosting provider, and Node/PostgreSQL versions in CI.
 
 ## Open issues / decisions needed
 
