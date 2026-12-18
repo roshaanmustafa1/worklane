@@ -1,0 +1,73 @@
+// REFERENCE ONLY — not a Prisma schema entry point and not wired into any build.
+// Shows how the foundation tables in migrations/0001_foundation.sql are mirrored in Prisma, and the
+// conventions every business model must follow (docs/database/01-conventions.md).
+// The real schema.prisma lives where the monorepo agent decides (see docs/database/09-nestjs-integration.md).
+// The SQL migration is the source of truth for these tables; Prisma models exist for typed access only.
+// Verify syntax against the installed Prisma major version before copying.
+
+// Convention template (illustrative, NOT a final business entity):
+//
+// model Example {
+//   id        String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+//   tenantId  String   @map("tenant_id") @db.Uuid
+//   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+//   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+//   version   Int      @default(1)
+//   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+//
+//   @@unique([tenantId, id], map: "uq_examples__tenant_id")   // target for composite tenant FKs
+//   @@index([tenantId, createdAt], map: "ix_examples__tenant_created")
+//   @@map("examples")
+// }
+
+model OutboxEvent {
+  id            String    @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  seq           BigInt    @default(autoincrement()) // GENERATED ALWAYS AS IDENTITY in SQL; never written by the app
+  tenantId      String    @map("tenant_id") @db.Uuid
+  aggregateType String    @map("aggregate_type")
+  aggregateId   String    @map("aggregate_id") @db.Uuid
+  eventType     String    @map("event_type")
+  eventVersion  Int       @default(1) @map("event_version") @db.SmallInt
+  payload       Json
+  headers       Json      @default("{}")
+  dedupeKey     String?   @map("dedupe_key")
+  status        String    @default("pending")
+  attempts      Int       @default(0)
+  availableAt   DateTime  @default(now()) @map("available_at") @db.Timestamptz(3)
+  lockedBy      String?   @map("locked_by")
+  lockedUntil   DateTime? @map("locked_until") @db.Timestamptz(3)
+  lastError     String?   @map("last_error")
+  occurredAt    DateTime  @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  publishedAt   DateTime? @map("published_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("outbox_events")
+}
+
+model AuditLog {
+  id         String   @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  tenantId   String   @map("tenant_id") @db.Uuid
+  actorType  String   @map("actor_type")
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id") @db.Uuid
+  requestId  String?  @map("request_id")
+  ip         String?  @db.Inet
+  userAgent  String?  @map("user_agent")
+  changes    Json?
+  metadata   Json     @default("{}")
+
+  @@id([id, occurredAt])
+  @@map("audit_log") // partitioned by RANGE (occurred_at) in SQL; Prisma is unaware of partitions
+}
+
+model InboxEvent {
+  consumer    String
+  eventId     String   @map("event_id") @db.Uuid
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz(3)
+
+  @@id([consumer, eventId])
+  @@map("inbox_events")
+}

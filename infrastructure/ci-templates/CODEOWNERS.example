@@ -1,0 +1,8 @@
+# TEMPLATE - copy to .github/CODEOWNERS and replace the placeholder handles.
+*                          @REPLACE-default-owner
+/.github/                  @REPLACE-security-owner
+/infrastructure/           @REPLACE-platform-owner
+/docs/security/            @REPLACE-security-owner
+**/prisma/                 @REPLACE-database-owner
+**/auth/                   @REPLACE-security-owner
+**/tenancy/                @REPLACE-security-owner

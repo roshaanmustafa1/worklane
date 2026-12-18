@@ -1,0 +1,12 @@
+# Technical Debt and Open Risks
+
+| ID    | Issue                                                                        | Impact                                                      | Follow-up                                                                                    |
+| ----- | ---------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| TD-01 | Corrected database privilege setup has not been exercised against PostgreSQL | The resulting function privileges are not engine-verified   | Run bootstrap in isolated PostgreSQL and inspect effective/default privileges                |
+| TD-02 | Prisma schema is reference-only; migration ownership is undecided            | API/database integration cannot be implemented consistently | Select Prisma major/adapter, pool mode, schema location, and SQL migration workflow          |
+| TD-03 | Audit retention and erasure policy is unresolved                             | Privacy and legal obligations cannot be confirmed           | Product/legal define retention, tenant erasure, and backup expiry behavior                   |
+| TD-04 | CI templates expect scripts and infrastructure not present                   | Templates cannot pass or be activated                       | Add tests, DB migrate/drift scripts, digest, Gitleaks variable, Dockerfiles, and protections |
+| TD-05 | CI targets `main`, repository currently has `master` and no remote           | Workflow triggers and branch protection are not configured  | Owner decides remote/default branch, then align templates                                    |
+| TD-06 | ESLint 9 receives an upstream support warning with current Next plugin       | Future compatibility risk                                   | Recheck supported ESLint range on dependency upgrade                                         |
+| TD-07 | Product terminology (workspace vs organization) and access roles are open    | Inconsistent UX/contracts/schema risk                       | Decide vocabulary and role model before business features                                    |
+| TD-08 | Performance/recovery/coverage figures in docs are proposals                  | Could be mistaken for approved guarantees                   | Obtain owner approval before treating as release criteria                                    |

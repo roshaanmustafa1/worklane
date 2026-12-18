@@ -1,0 +1,15 @@
+packages:
+  - apps/*
+  - packages/*
+minimumReleaseAgeExclude:
+  - "@nestjs/common@12.7.2"
+  - "@nestjs/core@12.7.2"
+  - "@nestjs/platform-express@12.7.2"
+  - "@turbo/darwin-64@2.11.16"
+  - "@turbo/darwin-arm64@2.11.16"
+  - "@turbo/linux-64@2.11.16"
+  - "@turbo/linux-arm64@2.11.16"
+  - "@turbo/windows-64@2.11.16"
+  - "@turbo/windows-arm64@2.11.16"
+  - lucide-react@1.93.0
+  - turbo@2.11.16
