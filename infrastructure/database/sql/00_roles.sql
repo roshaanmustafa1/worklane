@@ -2,7 +2,7 @@
 --   psql -v ON_ERROR_STOP=1 -v owner_password=... -v app_password=... \
 --        -v worker_password=... -v readonly_password=... -f 00_roles.sql
 -- Passwords are supplied by the secret manager; never commit them.
--- All four roles are login roles in this local foundation; provide passwords through the secret manager.
+-- Roles are NOLOGIN-safe by default: a password is only set when the variable is provided.
 
 DO $$
 DECLARE r text;
@@ -11,7 +11,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
       EXECUTE format('CREATE ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS INHERIT', r);
     ELSE
-      EXECUTE format('ALTER ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS INHERIT', r);
+      EXECUTE format('ALTER ROLE %I NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS', r);
     END IF;
   END LOOP;
 END $$;
