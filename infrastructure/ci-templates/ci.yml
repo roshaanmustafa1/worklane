@@ -1,0 +1,191 @@
+# TEMPLATE - inactive until copied to .github/workflows/ci.yml. See README.md.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  merge_group:
+  schedule:
+    - cron: "17 2 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: "24"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Reads the pnpm version from "packageManager" in package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run format:check
+      - run: pnpm turbo run lint typecheck
+
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run test:unit
+
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        # Pin by digest on activation and match the production major version.
+        image: postgres:17
+        env:
+          # Throwaway credentials for a database that lives only for this job.
+          POSTGRES_USER: ci_admin
+          POSTGRES_PASSWORD: ci_only_not_a_secret
+          POSTGRES_DB: worklane_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci_admin -d worklane_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DIRECT_URL: postgresql://worklane_owner:ci_only_not_a_secret@localhost:5432/worklane_test
+      DATABASE_URL: postgresql://worklane_app:ci_only_not_a_secret@localhost:5432/worklane_test
+      WORKER_DATABASE_URL: postgresql://worklane_worker:ci_only_not_a_secret@localhost:5432/worklane_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Create database roles and layout
+        env:
+          PGPASSWORD: ci_only_not_a_secret
+        run: |
+          set -euo pipefail
+          run_sql() { psql -h localhost -U ci_admin -d worklane_test -v ON_ERROR_STOP=1 "$@"; }
+          run_sql -v owner_password=ci_only_not_a_secret -v app_password=ci_only_not_a_secret \
+            -v worker_password=ci_only_not_a_secret -v readonly_password=ci_only_not_a_secret \
+            -f infrastructure/database/sql/00_roles.sql
+          run_sql -v dbname=worklane_test -f infrastructure/database/sql/01_database_setup.sql
+      - run: pnpm turbo run db:migrate:deploy
+      - name: Database conventions (any returned row fails)
+        run: |
+          set -euo pipefail
+          violations=$(psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -tA -f infrastructure/database/scripts/verify-conventions.sql)
+          if [ -n "$violations" ]; then echo "$violations"; exit 1; fi
+      - run: pnpm turbo run db:drift:check
+      # --force: never accept a cached result for database-backed tests.
+      - run: pnpm turbo run test:integration --force --concurrency=1
+      - run: pnpm turbo run test:isolation --force --concurrency=1
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build
+
+  e2e:
+    if: github.event_name == 'merge_group' || github.event_name == 'schedule'
+    needs: [static, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci_admin
+          POSTGRES_PASSWORD: ci_only_not_a_secret
+          POSTGRES_DB: worklane_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci_admin -d worklane_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DIRECT_URL: postgresql://worklane_owner:ci_only_not_a_secret@localhost:5432/worklane_test
+      DATABASE_URL: postgresql://worklane_app:ci_only_not_a_secret@localhost:5432/worklane_test
+      WORKER_DATABASE_URL: postgresql://worklane_worker:ci_only_not_a_secret@localhost:5432/worklane_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Create database roles and layout
+        env:
+          PGPASSWORD: ci_only_not_a_secret
+        run: |
+          set -euo pipefail
+          run_sql() { psql -h localhost -U ci_admin -d worklane_test -v ON_ERROR_STOP=1 "$@"; }
+          run_sql -v owner_password=ci_only_not_a_secret -v app_password=ci_only_not_a_secret \
+            -v worker_password=ci_only_not_a_secret -v readonly_password=ci_only_not_a_secret \
+            -f infrastructure/database/sql/00_roles.sql
+          run_sql -v dbname=worklane_test -f infrastructure/database/sql/01_database_setup.sql
+      - run: pnpm turbo run db:migrate:deploy
+      # The test:e2e script owns browser installation and starting the apps.
+      - run: pnpm turbo run test:e2e --force
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: "**/playwright-report"
+          retention-days: 7
+
+  quality-gate:
+    if: always()
+    needs: [static, unit, integration, build, e2e]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every job passed (e2e may be skipped outside merge queue and nightly)
+        env:
+          RESULTS: ${{ needs.static.result }} ${{ needs.unit.result }} ${{ needs.integration.result }} ${{ needs.build.result }}
+          E2E: ${{ needs.e2e.result }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          for result in $RESULTS; do
+            [ "$result" = "success" ] || exit 1
+          done
+          case "$EVENT" in
+            merge_group|schedule) [ "$E2E" = "success" ] ;;
+            *) [ "$E2E" = "success" ] || [ "$E2E" = "skipped" ] ;;
+          esac
