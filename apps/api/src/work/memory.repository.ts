@@ -1,10 +1,20 @@
-import type { ProjectRecord, TaskRecord } from "@worklane/api-contracts"
+import type {
+  ActivityRecord,
+  CommentRecord,
+  ProjectRecord,
+  SubtaskRecord,
+  TaskRecord,
+} from "@worklane/api-contracts"
 import type { WorkRepository } from "./repository.js"
 
 /** For development and tests only: data is lost when the process stops. */
 export class MemoryWorkRepository implements WorkRepository {
   private projects: ProjectRecord[] = []
   private tasks: TaskRecord[] = []
+  private comments: CommentRecord[] = []
+  private subtasks: SubtaskRecord[] = []
+  private activity: ActivityRecord[] = []
+  private reads = new Map<string, Set<string>>()
 
   async listProjects(workspaceId: string) {
     return structuredClone(
@@ -44,7 +54,64 @@ export class MemoryWorkRepository implements WorkRepository {
       structuredClone(task)
     )
   }
+  async listComments(workspaceId: string, taskId?: string) {
+    return structuredClone(
+      this.comments.filter(
+        (c) => c.workspaceId === workspaceId && (!taskId || c.taskId === taskId)
+      )
+    )
+  }
+  async addComment(comment: CommentRecord) {
+    this.comments.push(structuredClone(comment))
+  }
+  async listSubtasks(workspaceId: string, taskId?: string) {
+    return structuredClone(
+      this.subtasks.filter(
+        (s) => s.workspaceId === workspaceId && (!taskId || s.taskId === taskId)
+      )
+    )
+  }
+  async saveSubtask(subtask: SubtaskRecord) {
+    const index = this.subtasks.findIndex((s) => s.id === subtask.id)
+    if (index < 0) this.subtasks.push(structuredClone(subtask))
+    else this.subtasks[index] = structuredClone(subtask)
+  }
+  async deleteSubtask(workspaceId: string, id: string) {
+    this.subtasks = this.subtasks.filter(
+      (s) => s.workspaceId !== workspaceId || s.id !== id
+    )
+  }
+  async listActivity(workspaceId: string) {
+    return structuredClone(
+      this.activity.filter((a) => a.workspaceId === workspaceId)
+    )
+  }
+  async addActivity(entries: ActivityRecord[]) {
+    this.activity.unshift(...structuredClone(entries))
+  }
+  async readActivityIds(workspaceId: string, userId: string) {
+    return new Set(this.reads.get(workspaceId + ":" + userId))
+  }
+  async setActivityRead(
+    workspaceId: string,
+    userId: string,
+    ids: string[],
+    read: boolean
+  ) {
+    const key = workspaceId + ":" + userId
+    const set = this.reads.get(key) ?? new Set<string>()
+    for (const id of ids) {
+      if (read) set.add(id)
+      else set.delete(id)
+    }
+    this.reads.set(key, set)
+  }
   async purge(workspaceId: string) {
+    this.comments = this.comments.filter((c) => c.workspaceId !== workspaceId)
+    this.subtasks = this.subtasks.filter((s) => s.workspaceId !== workspaceId)
+    this.activity = this.activity.filter((a) => a.workspaceId !== workspaceId)
+    for (const key of this.reads.keys())
+      if (key.startsWith(workspaceId + ":")) this.reads.delete(key)
     this.projects = this.projects.filter((p) => p.workspaceId !== workspaceId)
     this.tasks = this.tasks.filter((t) => t.workspaceId !== workspaceId)
   }

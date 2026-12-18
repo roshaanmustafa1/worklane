@@ -2,7 +2,9 @@
 --   psql -v ON_ERROR_STOP=1 -d "$DIRECT_URL" -f verify-conventions.sql
 -- Tables that are deliberately global (no tenant_id) must be listed here and justified in
 -- docs/database/02-multi-tenancy.md ("Global tables register").
-WITH global_tables(name) AS (VALUES ('inbox_events')),
+WITH global_tables(name) AS (VALUES ('inbox_events'), ('users'), ('sessions'),
+  ('accounts'), ('verifications'), ('organizations'), ('members'),
+  ('invitations'), ('timers')),
 tables AS (
   SELECT c.oid, c.relname, c.relrowsecurity, c.relforcerowsecurity
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace

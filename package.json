@@ -13,7 +13,8 @@
     "lint": "turbo lint --concurrency=1",
     "typecheck": "turbo typecheck",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test": "turbo test"
   },
   "devDependencies": {
     "eslint": "^9.39.5",

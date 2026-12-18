@@ -91,6 +91,8 @@ export type Change =
   | { type: "read" }
   | { type: "layout"; hidden: Widget[] }
 export interface DashboardProvider {
+  /** Signs in the data source and fetches the workspace list, if remote. */
+  connect?(): Promise<void>
   listWorkspaces(): Workspace[]
   createWorkspace(name: string): Promise<Workspace>
   renameWorkspace(id: string, name: string): Promise<void>

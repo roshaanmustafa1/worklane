@@ -69,7 +69,8 @@ export function KanbanBoard() {
       )}
       <BoardDrag manual={manual}>
         <div
-          className="grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-4"
+          // relative keeps absolutely positioned labels inside the scroller.
+          className="relative grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-4"
           role="region"
           aria-label="Task board"
           tabIndex={0}

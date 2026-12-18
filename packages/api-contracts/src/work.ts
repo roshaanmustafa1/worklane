@@ -110,3 +110,51 @@ export type Page<T> = {
   pageSize: number
   total: number
 }
+
+export const commentInputSchema = z.strictObject({
+  text: nonEmptyStringSchema.max(4000),
+})
+export const subtaskInputSchema = z.strictObject({
+  title: nonEmptyStringSchema.max(120),
+})
+export const subtaskPatchSchema = z.strictObject({
+  title: nonEmptyStringSchema.max(120).optional(),
+  done: z.boolean().optional(),
+})
+export const readSchema = z.strictObject({ read: z.boolean() })
+export const activityActions = [
+  "created",
+  "updated",
+  "completed",
+  "reopened",
+  "commented",
+] as const
+
+export type CommentInput = z.infer<typeof commentInputSchema>
+export type SubtaskInput = z.infer<typeof subtaskInputSchema>
+export type SubtaskPatch = z.infer<typeof subtaskPatchSchema>
+export type CommentRecord = {
+  id: string
+  workspaceId: string
+  taskId: string
+  authorId: string
+  text: string
+  createdAt: string
+}
+export type SubtaskRecord = {
+  id: string
+  workspaceId: string
+  taskId: string
+  title: string
+  done: boolean
+}
+export type ActivityRecord = {
+  id: string
+  workspaceId: string
+  taskId: string
+  actorId: string
+  action: (typeof activityActions)[number]
+  createdAt: string
+}
+/** Activity by someone else, with the caller's own read state. */
+export type NotificationRecord = ActivityRecord & { read: boolean }

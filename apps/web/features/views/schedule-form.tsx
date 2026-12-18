@@ -14,10 +14,19 @@ export function ScheduleForm({
 }) {
   const [start, setStart] = useState(task.start)
   const [due, setDue] = useState(task.due)
+  const [seen, setSeen] = useState({ start: task.start, due: task.due })
   const { commit, pending, error } = useTaskAction()
+  // Follow dates changed elsewhere without remounting, which would lose focus.
+  // A date you are still editing is kept, for example after a refused save.
+  if (seen.start !== task.start || seen.due !== task.due) {
+    setSeen({ start: task.start, due: task.due })
+    if (start === seen.start) setStart(task.start)
+    if (due === seen.due) setDue(task.due)
+  }
   const changed = due !== task.due || (withStart && start !== task.start)
   function submit(event: FormEvent) {
     event.preventDefault()
+    if (!changed) return
     commit({
       type: "schedule",
       id: task.id,
@@ -49,7 +58,13 @@ export function ScheduleForm({
             onChange={(e) => setDue(e.target.value)}
           />
         </label>
-        <Button type="submit" variant="outline" disabled={pending || !changed}>
+        {/* aria-disabled, not disabled: a disabled button drops focus. */}
+        <Button
+          type="submit"
+          variant="outline"
+          aria-disabled={pending || !changed}
+          className="aria-disabled:opacity-50"
+        >
           Save dates
         </Button>
       </div>

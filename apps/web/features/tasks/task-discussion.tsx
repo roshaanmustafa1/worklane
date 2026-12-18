@@ -1,3 +1,4 @@
+import { connected } from "../api/client"
 import { useState } from "react"
 import { MessageSquare } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -72,7 +73,9 @@ export function TaskDiscussion({ task }: { task: Task }) {
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
-            Comments are saved in this browser demo.
+            {connected
+              ? "Everyone in this workspace can read comments."
+              : "Comments are saved in this browser demo."}
           </p>
           <Button type="submit" disabled={pending || !body.trim()}>
             {pending ? "Posting…" : "Post comment"}

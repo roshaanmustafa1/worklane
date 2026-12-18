@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { connected } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import { isSeedWorkspace } from "../dashboard/data/workspaces"
 import { Card } from "../dashboard/shared"
@@ -92,7 +93,9 @@ export function SettingsView() {
           <p className="text-muted-foreground">
             {sample
               ? "Sample workspaces cannot be deleted."
-              : "Removes this workspace, its projects and its tasks from this browser."}
+              : connected
+                ? "Permanently removes this workspace and everything in it for all members."
+                : "Removes this workspace, its projects and its tasks from this browser."}
           </p>
           <Button variant="destructive" disabled={sample} onClick={remove}>
             <span>Delete workspace</span>

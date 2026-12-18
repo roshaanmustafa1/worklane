@@ -21,5 +21,6 @@ export default defineConfig([
     "**/build/**",
     "**/.turbo/**",
     "apps/web/next-env.d.ts",
+    "apps/api/src/generated/**",
   ]),
 ])

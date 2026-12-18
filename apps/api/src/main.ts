@@ -10,4 +10,10 @@ async function bootstrap(): Promise<void> {
   log("info", "api listening", { port: config.port })
 }
 
-void bootstrap()
+bootstrap().catch((error: unknown) => {
+  // Configuration errors name the setting, never its value.
+  log("error", "api failed to start", {
+    reason: error instanceof Error ? error.message.slice(0, 500) : "unknown",
+  })
+  process.exit(1)
+})

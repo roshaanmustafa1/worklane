@@ -144,11 +144,7 @@ export function TimelineView() {
                   </div>
                   {editing === task.id && (
                     <div className="pt-2">
-                      <ScheduleForm
-                        key={task.id + task.start + task.due}
-                        task={task}
-                        withStart
-                      />
+                      <ScheduleForm key={task.id} task={task} withStart />
                     </div>
                   )}
                 </li>

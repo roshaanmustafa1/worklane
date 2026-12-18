@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { connected } from "@/features/api/client"
 import { demoProvider } from "@/features/dashboard/data/demo-provider"
 
 export default function ErrorPage({ retry }: { retry: () => void }) {
@@ -16,14 +17,15 @@ export default function ErrorPage({ retry }: { retry: () => void }) {
     <main className="space-y-4 p-10">
       <h1 className="text-xl font-semibold">Something went wrong</h1>
       <p role="alert" className="text-sm text-muted-foreground">
-        This page could not be displayed. Try again, or reset this workspace to
-        the demo data.
+        This page could not be displayed. Try again.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => retry()}>Try again</Button>
-        <Button variant="outline" onClick={reset}>
-          Reset demo data
-        </Button>
+        {!connected && (
+          <Button variant="outline" onClick={reset}>
+            Reset demo data
+          </Button>
+        )}
       </div>
     </main>
   )

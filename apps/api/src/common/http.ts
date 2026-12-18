@@ -71,6 +71,33 @@ export class ApiExceptionFilter implements ExceptionFilter {
   }
 }
 
+/** Email links carry a one-time token in the path; keep it out of logs. */
+export function safePath(url: string): string {
+  return (url.split("?")[0] ?? "").replace(
+    /^(\/api\/auth\/reset-password\/)[^/]+/i,
+    "$1[redacted]"
+  )
+}
+
+const AUTH_BODY_LIMIT = 32 * 1024
+
+/** Better Auth reads its own body, so bound it before handing it over. */
+export function limitAuthBody(
+  request: ApiRequest,
+  response: ServerResponse,
+  next: () => void
+): void {
+  const length = Number(request.headers["content-length"] ?? 0)
+  const status = request.headers["transfer-encoding"]
+    ? 411
+    : length > AUTH_BODY_LIMIT
+      ? 413
+      : 0
+  if (!status) return next()
+  response.statusCode = status
+  response.end()
+}
+
 /** Request id, security headers and one log line per request. */
 export function requestContext(
   request: ApiRequest,
@@ -83,12 +110,17 @@ export function requestContext(
   response.setHeader("x-request-id", request.requestId)
   response.setHeader("x-content-type-options", "nosniff")
   response.setHeader("cache-control", "no-store")
+  response.setHeader("referrer-policy", "no-referrer")
+  response.setHeader(
+    "content-security-policy",
+    "default-src 'none'; frame-ancestors 'none'"
+  )
   response.on("finish", () =>
     log("info", "request", {
       requestId: request.requestId ?? "",
       method: request.method ?? "",
       // The query can carry tokens, so only the path is logged.
-      path: (request.url ?? "").split("?")[0] ?? "",
+      path: safePath(request.url ?? ""),
       status: response.statusCode,
       ms: Date.now() - started,
     })

@@ -53,6 +53,11 @@ export function changeProject(
       throw new ValidationError(
         "Only a project without tasks can be deleted. Archive it instead."
       )
+    const linked = [...data.documents, ...data.issues, ...data.testCases]
+    if (linked.some((item) => item.project === project.id))
+      throw new ValidationError(
+        "Documents, issues or test cases still use this project. Move or delete them, or archive the project."
+      )
     return {
       ...data,
       projects: data.projects.filter((p) => p.id !== project.id),

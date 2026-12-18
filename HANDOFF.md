@@ -1,5 +1,48 @@
 # Worklane Handoff
 
+## Category 11-B web connected to the API, ready for QA (18 December 2026)
+
+- With NEXT_PUBLIC_API_BASE_URL set (it is in apps/web/.env.local) the web app uses the API: sign up, sign in, reset, invitations, sign out and every dashboard action. Without it, the browser demo runs as before.
+- New: GET /api/v1/workspaces/:id/snapshot; apps/web/features/api; dashboard/data/api-provider.ts. Comment limit is now 4000 characters.
+- Run: start Docker Desktop, then pnpm dev (web 3000, API 4000).
+- Passed: typecheck, lint, build, format, 10/10 API tests on PostgreSQL, and a non-browser end-to-end script that drove the web data provider against the API (owner and invited viewer). Not run: any browser test, real email.
+- Set AUTH_SECRET in apps/api/.env, or every API restart signs everyone out. Without SMTP settings no email is sent; share invitation links with Copy link on the Team page. Password reset needs SMTP.
+- Next: QA of the connected app, then Category 11 review. Uncommitted, on main.
+
+## Category 11-A database ready for review (18 December 2026)
+
+- The API stores everything in PostgreSQL when DATABASE_URL is set, and in memory otherwise.
+- Prisma 7 (apps/api/prisma). Migrations are hand-written SQL and are the source of truth; do not use `prisma migrate dev` or `db push`, which would drop the foreign keys and indexes the schema file does not declare.
+- Tenant tables use forced row-level security; each query binds its workspace inside a transaction. The API refuses a superuser or BYPASSRLS connection.
+- Apply migrations with the owner role: `DIRECT_URL=... pnpm --filter @worklane/api exec prisma migrate deploy`.
+- Database tests: set TEST_DATABASE_URL (app role, local worklane_test database), then pnpm test.
+- Passed: 10/10 tests against PostgreSQL 17, conventions check, typecheck, lint, build, API start. Uncommitted, on main.
+- Added: @prisma/client, @prisma/adapter-pg, prisma. Install scripts allowed for prisma and @prisma/engines.
+- Next: connect the web app to the API. It still uses the browser demo data.
+
+## Category 10 complete for review (18 December 2026)
+
+- 10-H: in-process job queue with retries for email, drained on shutdown (apps/api/src/jobs).
+- 10-I: reset tokens redacted from request logs, bounded auth bodies, security headers, API_TRUST_PROXY, and committed tests (apps/api/test).
+- Run: pnpm test (node:test, in memory, no network or database).
+- Passed: test (9/9), typecheck, lint, build, format check. Independent review of authentication and tenancy is still required. Uncommitted, on main.
+- Next: Category 11 (database, then connect the web app). It needs Docker or another PostgreSQL.
+
+## Category 10-G ready for review (18 December 2026)
+
+- API for documents, time entries, one timer per person, issues, test cases and a report summary (apps/api/src/records, packages/api-contracts/src/records.ts).
+- People change only their own time; owners and admins may change anyone's. A project with linked records cannot be deleted.
+- In memory until Category 11. Passed: typecheck, lint, build and the throwaway API smoke test. Uncommitted, on main.
+- Next: 10-H background jobs, 10-I hardening and committed tests.
+
+## QA fixes and Category 10-F (18 December 2026)
+
+- Branch main (the owner committed and pushed earlier work). These changes are uncommitted.
+- Fixed C7-01 to C7-05 from docs/QA_REPORT_CAT07-08.md; not yet retested in a browser. C7-06 to C7-25 stay open.
+- 10-F: API for comments, subtasks and per-user notifications (apps/api/src/work). In memory until Category 11.
+- Passed: typecheck, lint, build and the throwaway API smoke test.
+- Next: 10-G documents, time, issues and reports.
+
 ## Frontend design first (18 December 2026)
 
 - Owner direction: finish the frontend design now; connect it to the API later.
@@ -107,3 +150,39 @@ Passed on the integrated worktree: `pnpm install --frozen-lockfile`; `pnpm forma
 ## Instructions for next agent
 
 Read `AGENTS.md`, this handoff, `TASK_TRACKER.md`, and the targeted integration docs. Inspect Git status before edits. Preserve uncommitted staged work. Report passed, failed, not run, blocked, and deferred checks separately.
+
+## Local database setup
+
+- Environment-only setup on `main`; existing application changes preserved. Docker Desktop started; `wsl --status` reports docker-desktop / WSL 2. `docker info` succeeded. Docker client/server 29.10.2; PostgreSQL 17.12 (`postgres:17-alpine`).
+- Steps 1–8 PASS after recovery: downloaded official image, generated five distinct 40-character alphanumeric passwords in ignored `infrastructure/database/.env`, started Compose and confirmed healthy PostgreSQL bound only to `127.0.0.1:5432`.
+- Initial pull failed because docker-credential-desktop was missing from the shell PATH; adding Docker's resources/bin to the process PATH resolved it. No permanent PATH change. Initial bootstrap failed with `/bin/sh^M`; converted only `init/00-bootstrap.sh` to LF and added the targeted `.gitattributes` rule. Recreated only the new `database-postgres-1` container and `database_worklane_pgdata` volume from this setup; no other containers/volumes removed.
+- Applied `migrations/0001_foundation.sql` inside the container over TCP as `worklane_owner`, with `ON_ERROR_STOP=1` and a single transaction. Ran `scripts/verify-conventions.sql` as owner with `ON_ERROR_STOP=1`: zero rows. Verified authenticated `worklane_app` connection to `worklane`, `rolsuper=false`, `rolbypassrls=false`. An extra initial verification expression hit constant-folding division-by-zero; the corrected role query passed.
+- Set one `DATABASE_URL` line in ignored `apps/api/.env` using app credentials; other lines preserved. No secrets printed or committed. Files changed by setup: `.gitattributes`, `infrastructure/database/init/00-bootstrap.sh` (line endings only), `infrastructure/database/.env`, `apps/api/.env`, `HANDOFF.md`.
+- Local foundation database is ready. Category 11 application schemas/repositories/API integration remain another agent's work. No packages installed, application code edited, commits or pushes. Future shells can use `C:\Program Files\Docker\Docker\resources\bin\docker.exe`, or add that directory to their process PATH (including for the credential helper). No reboot/update/sign-in action is required based on the checks run.
+
+## Category 11 QA defects fixed, ready for retest (2026-12-19)
+
+Muse's `docs/QA_REPORT_CAT11.md`: all 12 items PASS, 2 Medium and Low defects. Fixed by Claude Code (uncommitted):
+
+- C11-01: `GET /api/v1/features` returns `{ email }`; without SMTP forgot-password says no link was sent.
+- C11-02: the timer refusal names the other workspace. A timer left in a workspace the person can no longer open is dropped so they can start a new one.
+- C11-03 to C11-09: reset page without token, sign-in link after reset, mismatch error tied to its field, demo wording hidden when connected, revoke confirmation, sign-out failure message, blank name refused, malformed invitation ids return 400 (not 500).
+- C11-10: copy-link fallback, accept lands in the joined workspace, non-managers told why the invitation list is empty, typed dates kept after a refused save, neutral save error, Viewer role spelled out separately.
+- Left open: expired invitations are not shown as expired, re-invite replaces the old link (intended), C7-06/C7-07 residuals and other C7 Lows.
+
+Checks: typecheck 8/8, lint 5/5, build 5/5, format PASS; API tests 10/10 on PostgreSQL and 9 pass + 1 skipped in memory; non-browser web-to-API end-to-end PASS. Browser retest NOT run (QA). The API on port 4000 was not listening at the end; start it with `pnpm --filter @worklane/api dev`.
+
+## Category 11 retest PASS (2026-12-19)
+
+Muse retest (`docs/QA_REPORT_CAT11.md` section 7): C11-01 to C11-10 and the smoke and Admin checks PASS; typecheck, lint, format PASS. QA verdict: safe to commit. Nothing committed; commit needs the owner's instruction.
+
+Still open in Category 11's scope (`docs/ROADMAP_SCOPE.md`): development seed; backup and restore drill (`infrastructure/database/scripts/` exist but have not been run). Also open: expired invitations show no expired state; `AUTH_SECRET` and SMTP unset.
+
+## Category 11 seed and restore drill (2026-12-19)
+
+- Backup/restore drill PASS after fixing both scripts in `infrastructure/database/scripts/` (backup now takes `BACKUP_URL` with an RLS-bypassing role and never leaves a half dump named `.dump`; restore keeps owners and grants). Details in `docs/database/08-pooling-and-backup.md`.
+- Seed: `apps/api/scripts/seed.mjs` (`pnpm --filter @worklane/api seed` with `SEED_PASSWORD`); local databases only. Run twice on `worklane_test`: created, then unchanged. Not run on the development database.
+- Left in local PostgreSQL: database `worklane_restore_drill`, and `/tmp/drill`, `/tmp/drill2` in the container (test data only).
+- Category 11 is ready for the owner's review. Nothing committed.
+
+Commit (2026-12-19): the owner asked for one; Category 10 and 11 work is on branch `feat/api-and-database`, not pushed. Earlier "nothing committed" notes are superseded.

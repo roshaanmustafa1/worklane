@@ -1,3 +1,4 @@
+import { connected } from "../../api/client"
 import { Bell, ChevronRight, Menu, PanelLeft, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useWorkspace } from "../context"
@@ -63,9 +64,11 @@ export function Header({
           {title}
         </span>
       </nav>
-      <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground">
-        Demo
-      </span>
+      {!connected && (
+        <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground">
+          Demo
+        </span>
+      )}
       <Button
         variant="ghost"
         size="sm"

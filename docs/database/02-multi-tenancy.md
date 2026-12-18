@@ -54,6 +54,8 @@ Tables without `tenant_id` are exceptions and must be listed here **and** in `sc
 | -------------- | ---------------------------------------------------------------------------------------- |
 | `inbox_events` | Consumer idempotency ledger; contains only consumer name + event id; worker-only grants. |
 
+Added by `apps/api/prisma/migrations`: `users`, `sessions`, `accounts`, `verifications`, `organizations`, `members` and `invitations` (read by Better Auth before a workspace is known; the API scopes them through membership), and `timers` (one per person across workspaces; ids and a start time only). The reporting role cannot read `sessions`, `accounts` or `verifications`. These await owner review.
+
 Expected future entries (decided with the business schema, not now): `users` (identity spans tenants; login happens before tenant is known), `tenants` (policy by `id = app.current_tenant_id()`; created by setting the new tenant's id as context first), plans/feature catalogues. Each needs explicit review: global tables are outside RLS protection and must hold no tenant content.
 
 ## Indexing under tenancy
