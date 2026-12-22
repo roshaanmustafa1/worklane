@@ -10,6 +10,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import type { Stage, Task } from "../dashboard/model"
+import { canWrite } from "../dashboard/modules"
 import { CardEditor } from "./card-editor"
 import { TaskCard } from "./task-card"
 
@@ -45,7 +46,8 @@ export function BoardColumn({
 }: ColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: stage })
   const { data } = useWorkspace()
-  const canAdd = !archived && data.projects.some((p) => !p.archived)
+  const writes = canWrite(data.viewer.role)
+  const canAdd = writes && !archived && data.projects.some((p) => !p.archived)
   const creating = editor?.stage === stage && !editor.id
   function add() {
     setEditor({ stage })
@@ -66,21 +68,23 @@ export function BoardColumn({
         <span className="rounded-md bg-primary px-2 text-xs font-semibold text-primary-foreground">
           {tasks.length}
         </span>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={stage + " column options"}
-            className="ms-auto cursor-pointer rounded p-1 focus-visible:outline-ring"
-          >
-            <MoreVertical className="size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem disabled={!canAdd} onClick={add}>
-              Add card
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {writes && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label={stage + " column options"}
+              className="ms-auto cursor-pointer rounded p-1 focus-visible:outline-ring"
+            >
+              <MoreVertical className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem disabled={!canAdd} onClick={add}>
+                Add card
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
-      {!creating && (
+      {writes && !creating && (
         <Button
           id={"add-" + stage}
           variant="ghost"

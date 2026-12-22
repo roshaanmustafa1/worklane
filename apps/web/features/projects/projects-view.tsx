@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import type { Project } from "../dashboard/model"
+import { canManage } from "../dashboard/modules"
 import { Card, Empty, tones } from "../dashboard/shared"
 import { accentNames, ProjectForm } from "./project-form"
 
@@ -11,9 +12,14 @@ function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
   const { data, save, navigate } = useWorkspace()
   const tasks = data.tasks.filter((t) => t.project === project.id)
   const done = tasks.filter((t) => t.done).length
-  function remove() {
-    if (window.confirm('Delete the project "' + project.name + '"?'))
-      void save({ type: "delete-project", id: project.id })
+  async function remove() {
+    if (!window.confirm('Delete the project "' + project.name + '"?')) return
+    await save({ type: "delete-project", id: project.id })
+    requestAnimationFrame(() => {
+      // The row is gone after a successful delete, so focus needs a new home.
+      if (!document.getElementById("edit-project-" + project.id))
+        document.getElementById("new-project")?.focus()
+    })
   }
   return (
     <li className="flex flex-wrap items-center gap-3 border-t py-3 text-sm">
@@ -34,49 +40,54 @@ function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
             {accentNames[project.accent]}
           </span>
           {done} of {tasks.length} tasks done
+          {canManage(data.viewer.role) &&
+            tasks.length > 0 &&
+            " · Has tasks, so it can be archived but not deleted"}
         </p>
       </div>
-      <div className="flex gap-1">
-        <Button
-          id={"edit-project-" + project.id}
-          variant="ghost"
-          size="icon-sm"
-          aria-label={"Edit " + project.name}
-          onClick={edit}
-        >
-          <Pencil aria-hidden />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={
-            (project.archived ? "Restore " : "Archive ") + project.name
-          }
-          onClick={() =>
-            save({
-              type: "archive-project",
-              id: project.id,
-              archived: !project.archived,
-            })
-          }
-        >
-          {project.archived ? (
-            <ArchiveRestore aria-hidden />
-          ) : (
-            <Archive aria-hidden />
-          )}
-        </Button>
-        {!tasks.length && (
+      {canManage(data.viewer.role) && (
+        <div className="flex gap-1">
           <Button
-            variant="destructive"
+            id={"edit-project-" + project.id}
+            variant="ghost"
             size="icon-sm"
-            aria-label={"Delete " + project.name}
-            onClick={remove}
+            aria-label={"Edit " + project.name}
+            onClick={edit}
           >
-            <Trash2 aria-hidden />
+            <Pencil aria-hidden />
           </Button>
-        )}
-      </div>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={
+              (project.archived ? "Restore " : "Archive ") + project.name
+            }
+            onClick={() =>
+              save({
+                type: "archive-project",
+                id: project.id,
+                archived: !project.archived,
+              })
+            }
+          >
+            {project.archived ? (
+              <ArchiveRestore aria-hidden />
+            ) : (
+              <Archive aria-hidden />
+            )}
+          </Button>
+          {!tasks.length && (
+            <Button
+              variant="destructive"
+              size="icon-sm"
+              aria-label={"Delete " + project.name}
+              onClick={remove}
+            >
+              <Trash2 aria-hidden />
+            </Button>
+          )}
+        </div>
+      )}
     </li>
   )
 }
@@ -96,10 +107,12 @@ export function ProjectsView() {
   ] as const
   return (
     <>
-      <Button id="new-project" onClick={() => setEditing("")}>
-        <Plus aria-hidden />
-        New project
-      </Button>
+      {canManage(data.viewer.role) && (
+        <Button id="new-project" onClick={() => setEditing("")}>
+          <Plus aria-hidden />
+          New project
+        </Button>
+      )}
       {editing === "" && <ProjectForm close={close} />}
       {groups.map(([title, projects], index) =>
         index && !projects.length ? null : (

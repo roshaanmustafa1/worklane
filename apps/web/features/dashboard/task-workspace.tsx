@@ -4,6 +4,7 @@ import { Columns2, ListChecks, ListFilter, Plus, Table2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "./context"
+import { canWrite } from "./modules"
 import { TaskList } from "./widgets/task-list"
 
 const loading = () => (
@@ -80,7 +81,7 @@ export function TaskWorkspace() {
               <ListFilter />
               Filter
             </Button>
-          ) : (
+          ) : !canWrite(data.viewer.role) ? null : (
             <Button
               variant="ghost"
               size="sm"

@@ -1,5 +1,13 @@
 # Worklane Handoff
 
+## Category 09 QA fixes, ready for retest (22 December 2026, Claude Code)
+
+- Source: docs/QA_REPORT_CAT09.md (Muse). Verdict there: ready for a partner demo with constraints.
+- Fixed: C9-01 (Viewer can be invited), C9-03 (expired invitations show as expired), C9-05 to C9-10.
+- C9-04 partly: viewers no longer see add-task, message composer, new/edit/delete document and QA actions; only owners and admins see project actions and the invite form. Still shown to viewers: card edit and drag, task detail editing, bulk table actions and timer controls. The server refuses these.
+- Open: C9-02 (no project membership) needs an owner product decision.
+- Passed: typecheck, lint, build, format check, API tests 10 pass + 1 skipped (memory). Not run: PostgreSQL tests, browser checks. Re-inviting an expired email is unverified. Uncommitted, on main.
+
 ## Team chat and direct messages (19 December 2026, Claude Code)
 
 - Project menu > "Team chat" opens that project's channel (visible to the whole workspace; migration 20261219000100). Member rows have a chat button.

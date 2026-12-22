@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { useWorkspace } from "../dashboard/context"
 import {
+  canWrite,
   issueStatuses,
   severities,
   testResults,
@@ -19,6 +20,8 @@ export function QaView() {
   const [editing, setEditing] = useState("")
   const [status, setStatus] = useState("")
   const [severity, setSeverity] = useState("")
+  const [result, setResult] = useState("")
+  const writes = canWrite(data.viewer.role)
   const close = () => setEditing("")
   const projectOptions = [
     { value: "", label: "No project" },
@@ -161,6 +164,7 @@ export function QaView() {
     (i) =>
       (!status || i.status === status) && (!severity || i.severity === severity)
   )
+  const tests = data.testCases.filter((t) => !result || t.result === result)
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
@@ -181,10 +185,12 @@ export function QaView() {
             </Button>
           ))}
         </div>
-        <Button onClick={() => setEditing("new")}>
-          <Plus aria-hidden />
-          {tab === "Issues" ? "New issue" : "New test case"}
-        </Button>
+        {writes && (
+          <Button onClick={() => setEditing("new")}>
+            <Plus aria-hidden />
+            {tab === "Issues" ? "New issue" : "New test case"}
+          </Button>
+        )}
         {tab === "Issues" && (
           <>
             <Select
@@ -208,6 +214,18 @@ export function QaView() {
               ))}
             </Select>
           </>
+        )}
+        {tab === "Test cases" && (
+          <Select
+            aria-label="Result"
+            value={result}
+            onChange={(e) => setResult(e.target.value)}
+          >
+            <option value="">All results</option>
+            {testResults.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </Select>
         )}
       </div>
       {editing === "new" && (tab === "Issues" ? issueForm() : testForm())}
@@ -243,22 +261,28 @@ export function QaView() {
                             {task.title}
                           </Button>
                         )}
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          onClick={() => setEditing(issue.id)}
-                        >
-                          Edit
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          size="xs"
-                          onClick={() =>
-                            remove("issues", issue.id, issue.title)
-                          }
-                        >
-                          Delete
-                        </Button>
+                        {writes && (
+                          <>
+                            <Button
+                              variant="ghost"
+                              aria-label={"Edit " + issue.title}
+                              size="xs"
+                              onClick={() => setEditing(issue.id)}
+                            >
+                              Edit
+                            </Button>
+                            <Button
+                              variant="destructive"
+                              aria-label={"Delete " + issue.title}
+                              size="xs"
+                              onClick={() =>
+                                remove("issues", issue.id, issue.title)
+                              }
+                            >
+                              Delete
+                            </Button>
+                          </>
+                        )}
                       </div>
                     </div>
                   )}
@@ -278,7 +302,7 @@ export function QaView() {
           }
         >
           <ul>
-            {data.testCases.map((test) => (
+            {tests.map((test) => (
               <li key={test.id} className="border-t py-3 text-sm">
                 {editing === test.id ? (
                   testForm(test)
@@ -296,16 +320,17 @@ export function QaView() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Select
                         aria-label={"Result of " + test.title}
+                        disabled={!writes}
                         value={test.result}
                         onChange={(e) => {
-                          const result = testResults.find(
+                          const next = testResults.find(
                             (r) => r === e.target.value
                           )
-                          if (result)
+                          if (next)
                             void save({
                               type: "test-result",
                               id: test.id,
-                              result,
+                              result: next,
                             })
                         }}
                       >
@@ -313,27 +338,35 @@ export function QaView() {
                           <option key={r}>{r}</option>
                         ))}
                       </Select>
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        onClick={() => setEditing(test.id)}
-                      >
-                        Edit
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        size="xs"
-                        onClick={() => remove("testCases", test.id, test.title)}
-                      >
-                        Delete
-                      </Button>
+                      {writes && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            aria-label={"Edit " + test.title}
+                            size="xs"
+                            onClick={() => setEditing(test.id)}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            aria-label={"Delete " + test.title}
+                            size="xs"
+                            onClick={() =>
+                              remove("testCases", test.id, test.title)
+                            }
+                          >
+                            Delete
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </div>
                 )}
               </li>
             ))}
           </ul>
-          {!data.testCases.length && <Empty>No test cases yet.</Empty>}
+          {!tests.length && <Empty>No test cases to show.</Empty>}
         </Card>
       )}
     </>

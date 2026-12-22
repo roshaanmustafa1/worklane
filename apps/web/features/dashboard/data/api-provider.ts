@@ -125,13 +125,23 @@ async function load(id: string): Promise<Dashboard> {
     })),
     invitations: invitations
       .filter(
-        (i) => i.status === "pending" && Date.parse(i.expiresAt) > Date.now()
+        (i) =>
+          i.status === "pending" &&
+          // An expired one is hidden once the person has a newer link.
+          (Date.parse(i.expiresAt) > Date.now() ||
+            !invitations.some(
+              (other) =>
+                other.email === i.email &&
+                other.status === "pending" &&
+                Date.parse(other.expiresAt) > Date.now()
+            ))
       )
       .map((i) => ({
         id: i.id,
         email: i.email,
         role: capital(i.role ?? "member") as Invitation["role"],
         time: Date.parse(i.createdAt ?? i.expiresAt),
+        expired: Date.parse(i.expiresAt) <= Date.now(),
       })),
     documents: snapshot.documents.map((d) => ({
       id: d.id,

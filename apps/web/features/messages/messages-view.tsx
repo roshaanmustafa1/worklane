@@ -23,7 +23,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import type { Member, Project } from "../dashboard/model"
-import { roleName } from "../dashboard/modules"
+import { canWrite, roleName } from "../dashboard/modules"
 import { Avatar } from "../dashboard/shared"
 import { messagesProvider, type Chat, type Message, type Recent } from "./data"
 
@@ -529,49 +529,55 @@ function Conversation({
           )
         })}
       </div>
-      <form
-        className="space-y-2 border-t p-3"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void send()
-        }}
-      >
-        {(problem || (failed && messages)) && (
-          <p role="alert" className="text-xs text-destructive">
-            {problem || "New messages could not be loaded. Retrying."}
-          </p>
-        )}
-        <div className="flex items-end gap-2">
-          <textarea
-            aria-label={"Message " + title}
-            placeholder="Type a message"
-            rows={1}
-            maxLength={4000}
-            value={draft}
-            className="field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-3xl border bg-muted/40 px-4 py-2.5 text-sm focus-visible:outline-ring"
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              // Shift+Enter adds a line; Enter while composing picks a word.
-              if (
-                e.key === "Enter" &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing
-              ) {
-                e.preventDefault()
-                void send()
-              }
-            }}
-          />
-          <Button
-            type="submit"
-            aria-label="Send message"
-            className="size-11 shrink-0 rounded-full"
-            disabled={sending || !draft.trim()}
-          >
-            <SendHorizontal />
-          </Button>
-        </div>
-      </form>
+      {!canWrite(data.viewer.role) ? (
+        <p className="border-t p-3 text-center text-sm text-muted-foreground">
+          Your role can read messages but not send them.
+        </p>
+      ) : (
+        <form
+          className="space-y-2 border-t p-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void send()
+          }}
+        >
+          {(problem || (failed && messages)) && (
+            <p role="alert" className="text-xs text-destructive">
+              {problem || "New messages could not be loaded. Retrying."}
+            </p>
+          )}
+          <div className="flex items-end gap-2">
+            <textarea
+              aria-label={"Message " + title}
+              placeholder="Type a message"
+              rows={1}
+              maxLength={4000}
+              value={draft}
+              className="field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-3xl border bg-muted/40 px-4 py-2.5 text-sm focus-visible:outline-ring"
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                // Shift+Enter adds a line; Enter while composing picks a word.
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault()
+                  void send()
+                }
+              }}
+            />
+            <Button
+              type="submit"
+              aria-label="Send message"
+              className="size-11 shrink-0 rounded-full"
+              disabled={sending || !draft.trim()}
+            >
+              <SendHorizontal />
+            </Button>
+          </div>
+        </form>
+      )}
     </div>
   )
 }

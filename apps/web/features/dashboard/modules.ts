@@ -1,5 +1,8 @@
 /** Types for the Category 08 modules. */
-export const inviteRoles = ["Admin", "Member"] as const
+export const inviteRoles = ["Admin", "Member", "Viewer"] as const
+/** The server enforces both; these only hide what it would refuse. */
+export const canWrite = (role: string) => role !== "Viewer"
+export const canManage = (role: string) => !["Member", "Viewer"].includes(role)
 /** What a stored role is called on screen. */
 export function roleName(role: string) {
   return role === "Member" ? "Team Member" : role
@@ -19,6 +22,7 @@ export type Invitation = {
   email: string
   role: (typeof inviteRoles)[number]
   time: number
+  expired?: boolean
 }
 export type DocumentFields = { title: string; body: string; project: string }
 export type Note = DocumentFields & { id: string; updated: number }

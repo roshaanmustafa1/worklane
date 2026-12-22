@@ -60,7 +60,7 @@ export function KanbanBoard({
     <>
       <p id="board-status" role="status" className="sr-only" />
       <p role="status" className="sr-only">
-        {tasks.length} cards shown
+        {tasks.length} {tasks.length === 1 ? "card" : "cards"} shown
       </p>
       {(filtering || filtered) && (
         <BoardToolbar

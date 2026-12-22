@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { useWorkspace } from "../dashboard/context"
 import type { Note } from "../dashboard/modules"
+import { canWrite } from "../dashboard/modules"
 import { Card, Empty } from "../dashboard/shared"
 import { TaskTime } from "../tasks/task-discussion"
 import { RecordForm } from "./record-form"
@@ -79,10 +80,12 @@ export function DocumentsView() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => setEditing("new")}>
-          <Plus aria-hidden />
-          New document
-        </Button>
+        {canWrite(data.viewer.role) && (
+          <Button onClick={() => setEditing("new")}>
+            <Plus aria-hidden />
+            New document
+          </Button>
+        )}
         <div className="min-w-44 flex-1">
           <Input
             type="search"
@@ -113,29 +116,31 @@ export function DocumentsView() {
           <Card
             title={current.title}
             action={
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setEditing(current.id)}
-                >
-                  Edit
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => remove(current)}
-                >
-                  Delete
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSelected("")}
-                >
-                  Close
-                </Button>
-              </div>
+              canWrite(data.viewer.role) && (
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditing(current.id)}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => remove(current)}
+                  >
+                    Delete
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelected("")}
+                  >
+                    Close
+                  </Button>
+                </div>
+              )
             }
           >
             <p className="border-t py-3 text-sm leading-6 wrap-anywhere whitespace-pre-wrap">

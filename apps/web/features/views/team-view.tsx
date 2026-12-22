@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { connected } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import { localDay } from "../dashboard/model"
-import { inviteRoles, roleName } from "../dashboard/modules"
+import { canManage, inviteRoles, roleName } from "../dashboard/modules"
 import { Avatar, Card, Empty } from "../dashboard/shared"
 import { RecordForm } from "./record-form"
 
@@ -12,7 +12,7 @@ export function TeamView() {
   const [expanded, setExpanded] = useState("")
   const [copied, setCopied] = useState("")
   const [uncopied, setUncopied] = useState("")
-  const manages = ["Owner", "Admin"].includes(data.viewer.role)
+  const manages = canManage(data.viewer.role)
   return (
     <>
       <Card title="Members">
@@ -68,42 +68,44 @@ export function TeamView() {
           })}
         </ul>
       </Card>
-      <section aria-label="Invite people" className="space-y-2">
-        <h2 className="font-semibold">Invite people</h2>
-        <p className="text-sm text-muted-foreground">
-          {connected
-            ? "The person signs up with this email, then opens the invitation link."
-            : "Demo only: no email is sent and no access is granted."}
-        </p>
-        <RecordForm
-          label="Invite a person"
-          submitLabel="Add pending invitation"
-          fields={[
-            {
-              name: "email",
-              label: "Email",
-              type: "email",
-              required: true,
-              maxLength: 254,
-            },
-            {
-              name: "role",
-              label: "Role",
-              type: "select",
-              options: inviteRoles.map((r) => ({
-                value: r,
-                label: roleName(r),
-              })),
-              value: "Member",
-            },
-          ]}
-          toChange={(value) => ({
-            type: "invite",
-            email: value("email"),
-            role: inviteRoles.find((r) => r === value("role")) ?? "Member",
-          })}
-        />
-      </section>
+      {manages && (
+        <section aria-label="Invite people" className="space-y-2">
+          <h2 className="font-semibold">Invite people</h2>
+          <p className="text-sm text-muted-foreground">
+            {connected
+              ? "The person signs up with this email, then opens the invitation link."
+              : "Demo only: no email is sent and no access is granted."}
+          </p>
+          <RecordForm
+            label="Invite a person"
+            submitLabel="Add pending invitation"
+            fields={[
+              {
+                name: "email",
+                label: "Email",
+                type: "email",
+                required: true,
+                maxLength: 254,
+              },
+              {
+                name: "role",
+                label: "Role",
+                type: "select",
+                options: inviteRoles.map((r) => ({
+                  value: r,
+                  label: roleName(r),
+                })),
+                value: "Member",
+              },
+            ]}
+            toChange={(value) => ({
+              type: "invite",
+              email: value("email"),
+              role: inviteRoles.find((r) => r === value("role")) ?? "Member",
+            })}
+          />
+        </section>
+      )}
       <Card title="Pending invitations">
         <ul>
           {data.invitations.map((invitation) => (
@@ -115,9 +117,12 @@ export function TeamView() {
                 {invitation.email}
               </span>
               <span className="text-xs text-muted-foreground">
-                {roleName(invitation.role)} · Pending
+                {roleName(invitation.role)} ·{" "}
+                {invitation.expired
+                  ? "Expired. Invite again to send a new link."
+                  : "Pending"}
               </span>
-              {connected && (
+              {connected && !invitation.expired && (
                 <Button
                   variant="outline"
                   size="xs"

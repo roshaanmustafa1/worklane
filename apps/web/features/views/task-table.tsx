@@ -298,6 +298,11 @@ export function TaskTable({ project }: { project?: string | undefined }) {
                     className="size-4 accent-primary"
                     aria-label="Select all shown tasks"
                     checked={chosen.length === rows.length}
+                    ref={(box) => {
+                      if (box)
+                        box.indeterminate =
+                          chosen.length > 0 && chosen.length < rows.length
+                    }}
                     onChange={(e) =>
                       setSelected(e.target.checked ? rows.map((t) => t.id) : [])
                     }
