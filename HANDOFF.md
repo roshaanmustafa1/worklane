@@ -1,5 +1,14 @@
 # Worklane Handoff
 
+## Staging preparation (22 December 2026, Claude Code)
+
+- Category 09 fixes passed Muse's retest and are committed and pushed (b8b614c).
+- Owner chose Vercel (web) + Render (API) + Neon (database). See docs/STAGING_PLAN.md.
+- Added: `API_PROXY_URL` rewrite in apps/web/next.config.ts (also in turbo.json and apps/web/.env.example) and render.yaml. Nothing deployed or bought.
+- Passed: build, lint, typecheck, format check, and a non-browser proxy check in memory mode. Not tested: Vercel, Render, Neon roles/migrations, client IP behind two proxies.
+- SMTP mailbox test: the owner received the test email in the inbox.
+- Next: owner accounts, then Neon setup.
+
 ## Category 09 QA fixes, ready for retest (22 December 2026, Claude Code)
 
 - Source: docs/QA_REPORT_CAT09.md (Muse). Verdict there: ready for a partner demo with constraints.

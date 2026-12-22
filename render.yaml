@@ -1,0 +1,46 @@
+# Staging API on Render. The web app runs on Vercel; see docs/STAGING_PLAN.md.
+# Values marked sync: false are typed into the Render dashboard, never committed.
+services:
+  - type: web
+    name: worklane-api-staging
+    runtime: node
+    region: singapore
+    # A paid plan: free services cannot send SMTP email.
+    plan: starter
+    # The email queue and rate limits live in memory, so run exactly one.
+    numInstances: 1
+    autoDeploy: false
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm exec turbo run build --filter=@worklane/api
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: API_HOST
+        value: 0.0.0.0
+      - key: API_PORT
+        value: 10000
+      # Vercel and Render each sit in front of the API. Confirm on staging.
+      - key: API_TRUST_PROXY
+        value: 2
+      # Both are the Vercel address: the browser only ever talks to it.
+      - key: API_URL
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: 465
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
