@@ -1,30 +1,51 @@
 "use client"
 
+import { Eye, EyeOff } from "lucide-react"
 import Link from "next/link"
 import { useState, useSyncExternalStore, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 import { connected, nextPath, request } from "../api/client"
+import { SocialButtons } from "./social-buttons"
 
 type FieldName = "name" | "email" | "password" | "confirm"
 export type AuthMode = "sign-in" | "sign-up" | "forgot" | "reset"
 
 const fields: Record<
   FieldName,
-  { label: string; type: string; autoComplete: string; hint?: string }
+  {
+    label: string
+    type: string
+    autoComplete: string
+    placeholder: string
+    hint?: string
+  }
 > = {
-  name: { label: "Full name", type: "text", autoComplete: "name" },
-  email: { label: "Email", type: "email", autoComplete: "email" },
+  name: {
+    label: "Full name",
+    type: "text",
+    autoComplete: "name",
+    placeholder: "Your name",
+  },
+  email: {
+    label: "Email",
+    type: "email",
+    autoComplete: "email",
+    placeholder: "you@company.com",
+  },
   password: {
     label: "Password",
     type: "password",
     autoComplete: "new-password",
+    placeholder: "••••••••••",
     hint: "At least 10 characters.",
   },
   confirm: {
     label: "Confirm password",
     type: "password",
     autoComplete: "new-password",
+    placeholder: "••••••••••",
   },
 }
 
@@ -168,9 +189,13 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     )
   return (
     // post keeps passwords out of the address bar if scripts have not loaded.
-    <form method="post" onSubmit={submit} className="space-y-4">
+    <form
+      method="post"
+      onSubmit={submit}
+      className="grid gap-x-3 gap-y-5 sm:grid-cols-2"
+    >
       {!connected && (
-        <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
+        <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground sm:col-span-2">
           Preview only: nothing you type here is sent or saved yet.
         </p>
       )}
@@ -179,7 +204,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         const password = field.type === "password"
         const hint = signIn ? undefined : field.hint
         return (
-          <div key={name} className="space-y-1.5">
+          <div
+            key={name}
+            // The two new-password boxes share a row to keep the form short.
+            className={cn(
+              "min-w-0 space-y-2",
+              !(mode === "sign-up" && password) && "sm:col-span-2"
+            )}
+          >
             <div className="flex items-center justify-between gap-3 text-sm">
               <label htmlFor={name} className="font-medium">
                 {field.label}
@@ -193,26 +225,50 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                 </Link>
               )}
             </div>
-            <Input
-              id={name}
-              name={name}
-              required
-              type={password && visible ? "text" : field.type}
-              autoComplete={
-                signIn && password ? "current-password" : field.autoComplete
-              }
-              aria-describedby={
-                name === "confirm" && mismatched
-                  ? "form-error"
-                  : hint
-                    ? name + "-hint"
-                    : undefined
-              }
-              aria-invalid={name === "confirm" && mismatched ? true : undefined}
-              {...(password && !signIn
-                ? { minLength: 10, maxLength: 128 }
-                : {})}
-            />
+            <div className="relative">
+              <Input
+                id={name}
+                name={name}
+                required
+                placeholder={field.placeholder}
+                className={cn(
+                  "h-[3.25rem] rounded-lg border-border bg-card px-4 shadow-xs transition-[border-color,box-shadow] placeholder:text-muted-foreground/50 focus-visible:border-foreground/40 focus-visible:ring-4 focus-visible:ring-foreground/10 focus-visible:ring-offset-0",
+                  password && "pe-12"
+                )}
+                type={password && visible ? "text" : field.type}
+                autoComplete={
+                  signIn && password ? "current-password" : field.autoComplete
+                }
+                aria-describedby={
+                  name === "confirm" && mismatched
+                    ? "form-error"
+                    : hint
+                      ? name + "-hint"
+                      : undefined
+                }
+                aria-invalid={
+                  name === "confirm" && mismatched ? true : undefined
+                }
+                {...(password && !signIn
+                  ? { minLength: 10, maxLength: 128 }
+                  : {})}
+              />
+              {password && (
+                <button
+                  type="button"
+                  aria-label="Show password"
+                  aria-pressed={visible}
+                  onClick={() => setVisible(!visible)}
+                  className="absolute inset-y-0 end-0 grid w-12 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-ring"
+                >
+                  {visible ? (
+                    <EyeOff className="size-4" aria-hidden />
+                  ) : (
+                    <Eye className="size-4" aria-hidden />
+                  )}
+                </button>
+              )}
+            </div>
             {hint && (
               <p id={name + "-hint"} className="text-xs text-muted-foreground">
                 {hint}
@@ -221,26 +277,39 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           </div>
         )
       })}
-      {config.fields.includes("password") && (
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="size-4 accent-primary"
-            checked={visible}
-            onChange={(e) => setVisible(e.target.checked)}
-          />
-          Show password
-        </label>
-      )}
       {error && (
-        <p id="form-error" role="alert" className="text-sm text-destructive">
+        <p
+          id="form-error"
+          role="alert"
+          className="text-sm text-destructive sm:col-span-2"
+        >
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" className="w-full" disabled={busy}>
+      <Button
+        type="submit"
+        size="lg"
+        className="h-[3.25rem] w-full rounded-lg bg-foreground text-base font-semibold text-background shadow-[0_16px_28px_-10px_rgb(0_0_0/0.45)] hover:bg-foreground/90 sm:col-span-2"
+        disabled={busy}
+      >
         {config.submit}
       </Button>
-      <p role="status" className="text-sm text-muted-foreground empty:hidden">
+      {(mode === "sign-in" || mode === "sign-up") && (
+        <div className="pt-3 sm:col-span-2">
+          <SocialButtons
+            onChoose={(provider) => {
+              setError("")
+              setResult(
+                provider + " sign-in is not set up yet. Use your email instead."
+              )
+            }}
+          />
+        </div>
+      )}
+      <p
+        role="status"
+        className="text-sm text-muted-foreground empty:hidden sm:col-span-2"
+      >
         {result}
       </p>
     </form>

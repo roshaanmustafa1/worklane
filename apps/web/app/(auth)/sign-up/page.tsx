@@ -6,8 +6,8 @@ export const metadata = { title: "Create account | Worklane" }
 export default function Page() {
   return (
     <AuthCard
-      title="Create your account"
-      description="Set up your sign-in, then create or join a workspace."
+      title="Create an account"
+      description="Set up your sign-in, then create or join a workspace and keep work moving."
       footer={{
         text: "Already have an account?",
         href: "/sign-in",

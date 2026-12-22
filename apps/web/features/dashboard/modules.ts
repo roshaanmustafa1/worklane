@@ -1,5 +1,9 @@
 /** Types for the Category 08 modules. */
-export const inviteRoles = ["Admin", "Member", "Viewer"] as const
+export const inviteRoles = ["Admin", "Member"] as const
+/** What a stored role is called on screen. */
+export function roleName(role: string) {
+  return role === "Member" ? "Team Member" : role
+}
 export const severities = ["Critical", "High", "Medium", "Low"] as const
 export const issueStatuses = [
   "Open",

@@ -10,7 +10,9 @@ import { useSearchParams } from "next/navigation"
 import { useToast } from "@/components/ui/toast"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
+import type { Chat } from "../messages/data"
 import { WorkspaceContext, type View } from "./context"
+import { changeTask } from "./data/task-fields"
 import type {
   Dashboard,
   DashboardProvider,
@@ -86,7 +88,7 @@ function WorkspaceRoute() {
         create={async (name) => {
           const created = await dashboardProvider.createWorkspace(name)
           refresh()
-          showView(created.id, "Overview")
+          showView(created.id, "Kanban board")
         }}
       />
     ) : (
@@ -99,7 +101,7 @@ function WorkspaceRoute() {
       provider={dashboardProvider}
       workspaces={workspaces}
       refresh={refresh}
-      switchTo={(id) => showView(id, "Overview")}
+      switchTo={(id) => showView(id, "Kanban board")}
     />
   )
 }
@@ -118,6 +120,7 @@ function Workspace({
 }) {
   const [data, setData] = useState<Dashboard>()
   const [error, setError] = useState(false)
+  const [chat, setChat] = useState<Chat>(null)
   const params = useSearchParams()
   const panel = panelFromParams(params)
   const project = data?.projects.find((p) => p.id === params.get("project"))
@@ -137,10 +140,11 @@ function Workspace({
     "Deadlines",
     "Projects",
     "Settings",
+    "Messages",
   ] as const
   const view: View = project
     ? { project: project.id }
-    : (sections.find((s) => s === params.get("view")) ?? "Overview")
+    : (sections.find((s) => s === params.get("view")) ?? "Kanban board")
   const toast = useToast()
   useEffect(() => {
     let active = true
@@ -197,10 +201,33 @@ function Workspace({
     return () => window.removeEventListener("keydown", shortcut)
   }, [panel])
   async function save(change: Change, inline = false) {
+    // Moves show at once; waiting for the server makes a dropped card jump back.
+    const before = data
+    if (change.type === "move" && before) {
+      try {
+        setData({ ...before, tasks: changeTask(before, change).tasks })
+      } catch {
+        // The provider reports the problem below.
+      }
+    }
     try {
-      setData(await provider.update(id, change))
+      const next = await provider.update(id, change)
+      setData(next)
+      // Starting a timer means work began, so a waiting card moves along.
+      if (
+        change.type === "start-timer" &&
+        next.tasks.find((t) => t.id === change.task)?.stage === "To do"
+      )
+        setData(
+          await provider.update(id, {
+            type: "move",
+            id: change.task,
+            stage: "In progress",
+          })
+        )
       return null
     } catch (reason) {
+      if (change.type === "move") setData(before)
       const message = saveErrorMessage(reason)
       if (!inline)
         toast.add({ title: "Could not save changes", description: message })
@@ -280,6 +307,11 @@ function Workspace({
         navigate,
         panel,
         open: showPanel,
+        chat,
+        openChat: (next) => {
+          setChat(next)
+          showView(id, "Messages")
+        },
       }}
     >
       <p role="status" className="sr-only">

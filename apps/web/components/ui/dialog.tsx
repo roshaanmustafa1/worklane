@@ -15,11 +15,14 @@ export function DialogContent({
   description,
   children,
   className,
+  bare = false,
 }: {
   title: ReactNode
   description: ReactNode
   children: ReactNode
   className?: string | undefined
+  /** The content draws its own header; the title is only read aloud. */
+  bare?: boolean
 }) {
   return (
     <Primitive.Portal>
@@ -27,28 +30,44 @@ export function DialogContent({
       <Primitive.Popup
         className={cn(
           "fixed inset-x-4 top-1/2 z-50 mx-auto max-h-5/6 max-w-md -translate-y-1/2 overflow-auto rounded-xl border bg-popover p-6 text-popover-foreground shadow-sm data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity",
+          bare &&
+            "top-[12vh] max-w-xl translate-y-0 overflow-hidden rounded-2xl p-0 shadow-raised",
           className
         )}
       >
-        <Primitive.Title className="pe-9 text-lg font-semibold tracking-tight wrap-anywhere">
+        <Primitive.Title
+          className={
+            bare
+              ? "sr-only"
+              : "pe-9 text-lg font-semibold tracking-tight wrap-anywhere"
+          }
+        >
           {title}
         </Primitive.Title>
-        <Primitive.Description className="mt-2 mb-6 text-sm leading-6 text-muted-foreground">
+        <Primitive.Description
+          className={
+            bare
+              ? "sr-only"
+              : "mt-2 mb-6 text-sm leading-6 text-muted-foreground"
+          }
+        >
           {description}
         </Primitive.Description>
         {children}
-        <Primitive.Close
-          render={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Close dialog"
-              className="absolute end-4 top-4"
-            />
-          }
-        >
-          <X aria-hidden />
-        </Primitive.Close>
+        {!bare && (
+          <Primitive.Close
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Close dialog"
+                className="absolute end-4 top-4"
+              />
+            }
+          >
+            <X aria-hidden />
+          </Primitive.Close>
+        )}
       </Primitive.Popup>
     </Primitive.Portal>
   )

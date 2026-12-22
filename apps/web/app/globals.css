@@ -5,6 +5,13 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* One step lighter than Tailwind's 500, 600 and 700. */
+  --font-weight-medium: 450;
+  --font-weight-semibold: 525;
+  --font-weight-bold: 600;
+  --shadow-panel: 0 1px 2px rgb(5 31 32 / 0.04), 0 4px 16px rgb(5 31 32 / 0.04);
+  --shadow-raised:
+    0 2px 4px rgb(5 31 32 / 0.05), 0 10px 24px rgb(5 31 32 / 0.09);
   --font-heading: var(--font-geist-sans);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -89,7 +96,7 @@
   --accent: var(--mist);
   --accent-foreground: var(--pine);
   --destructive: #ad302b;
-  --border: #dde5df;
+  --border: #e3e9e5;
   --input: #738279;
   --ring: var(--forest);
   --chart-1: var(--pine);
@@ -114,41 +121,39 @@
   --mist: #daf1de;
   --mint: #daf1de;
   --surface: #ffffff;
-  --canvas: #f7f8f6;
+  --canvas: #f4f6f4;
 }
 
+/* Neutral charcoal surfaces, with green kept for actions and selection. */
 .dark {
-  --navigation: #051f20;
-  --navigation-foreground: #f7f8f6;
-  --navigation-muted: #b1cbc0;
-  --navigation-active: #235347;
-  --warning: #efbb73;
-  --info: #a6bcff;
-  --success: #8ed7ad;
-  --primary: var(--mint);
-  --primary-foreground: var(--pine);
-  --secondary: var(--forest);
-  --secondary-foreground: var(--mint);
-  --muted: var(--stone);
-  --muted-foreground: var(--mist);
-  --accent: var(--forest);
-  --accent-foreground: var(--mint);
-  --destructive: #ffaaa3;
-  --border: #3c403c;
-  --input: var(--sage);
-  --ring: var(--mint);
-  --chart-1: var(--mint);
-  --chart-2: var(--mist);
-  --chart-4: var(--forest);
-  --scrim: #111111;
-  --ink: #f2f2f0;
-  --pine: #051f20;
-  --stone: #333330;
-  --spruce: #0b2b26;
-  --sage: #888582;
-  --mist: #d5d7c9;
-  --surface: #1c1e1c;
-  --canvas: #111111;
+  --navigation: var(--card);
+  --navigation-foreground: var(--foreground);
+  --navigation-muted: var(--muted-foreground);
+  --navigation-active: var(--accent);
+  --warning: #e8b36a;
+  --info: #8fb0ff;
+  --success: #5fd39b;
+  --primary: #3fc68a;
+  --primary-foreground: #06140d;
+  --secondary: #1f2a25;
+  --secondary-foreground: #c4ecd8;
+  --muted: #1e2321;
+  --muted-foreground: #98a39e;
+  --accent: #202b26;
+  --accent-foreground: #d6f3e5;
+  --destructive: #f58a84;
+  --border: #272d2a;
+  --input: #66726c;
+  --ring: #3fc68a;
+  --chart-1: #3fc68a;
+  --chart-2: #8fe0ba;
+  --chart-3: #5b9c7c;
+  --chart-4: #2f6b50;
+  --chart-5: var(--ink);
+  --scrim: #000000;
+  --ink: #e7ebe9;
+  --surface: #161a18;
+  --canvas: #0d0d0d;
 }
 
 @layer base {
@@ -156,6 +161,22 @@
     @apply border-border outline-ring;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply tracking-tight;
+  }
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+  ::selection {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
   }
 }

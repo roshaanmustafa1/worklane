@@ -1,6 +1,12 @@
 import { useDroppable } from "@dnd-kit/core"
-import { Plus } from "lucide-react"
+import { MoreVertical, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import type { Stage, Task } from "../dashboard/model"
@@ -19,6 +25,7 @@ type ColumnProps = {
   tasks: Task[]
   manual: boolean
   project: string
+  archived: boolean
   editor: Editor
   setEditor: (editor: Editor) => void
   closeEditor: () => void
@@ -29,6 +36,7 @@ export function BoardColumn({
   stage,
   tasks,
   project,
+  archived,
   manual,
   editor,
   setEditor,
@@ -37,7 +45,7 @@ export function BoardColumn({
 }: ColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: stage })
   const { data } = useWorkspace()
-  const canAdd = data.projects.some((p) => !p.archived)
+  const canAdd = !archived && data.projects.some((p) => !p.archived)
   const creating = editor?.stage === stage && !editor.id
   function add() {
     setEditor({ stage })
@@ -45,30 +53,47 @@ export function BoardColumn({
   return (
     <section
       ref={setNodeRef}
+      data-stage={stage}
       aria-label={stage}
       className={cn(
-        "max-h-[75svh] min-w-0 space-y-3 overflow-y-auto rounded-xl border border-transparent bg-border/35 p-2.5",
+        "min-w-0 space-y-2.5 rounded-2xl border border-transparent bg-foreground/[0.025] p-2 transition-colors duration-200",
         isOver && "border-ring bg-accent/50"
       )}
     >
       <div className="flex items-center gap-2 px-1">
-        <span className={cn("size-2.5 rounded-full", dots[stage])} />
+        <span className={cn("size-2 rounded-full", dots[stage])} />
         <h2 className="text-sm font-semibold">{stage}</h2>
-        <span className="rounded-md bg-card px-1.5 text-xs font-medium text-muted-foreground">
+        <span className="rounded-md bg-primary px-2 text-xs font-semibold text-primary-foreground">
           {tasks.length}
         </span>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={stage + " column options"}
+            className="ms-auto cursor-pointer rounded p-1 focus-visible:outline-ring"
+          >
+            <MoreVertical className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem disabled={!canAdd} onClick={add}>
+              Add card
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      {!creating && (
         <Button
           id={"add-" + stage}
           variant="ghost"
-          size="icon-xs"
-          className="ms-auto"
-          aria-label={"Add card in " + stage}
+          size="sm"
+          className="w-full border-border bg-card text-primary"
+          aria-label={"Add new task in " + stage}
           disabled={!canAdd}
           onClick={add}
         >
           <Plus />
+          Add New Task
         </Button>
-      </div>
+      )}
       {creating && (
         <CardEditor
           stage={stage}
@@ -102,18 +127,6 @@ export function BoardColumn({
         <p className="rounded-lg border border-dashed border-input/60 py-7 text-center text-xs text-muted-foreground">
           No cards
         </p>
-      )}
-      {!creating && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="w-full justify-start text-muted-foreground"
-          disabled={!canAdd}
-          onClick={add}
-        >
-          <Plus />
-          Add card
-        </Button>
       )}
     </section>
   )

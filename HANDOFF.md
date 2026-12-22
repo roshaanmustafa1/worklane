@@ -1,5 +1,21 @@
 # Worklane Handoff
 
+## Team chat and direct messages (19 December 2026, Claude Code)
+
+- Project menu > "Team chat" opens that project's channel (visible to the whole workspace; migration 20261219000100). Member rows have a chat button.
+- Messages screen: chat list with last message (GET .../messages/recent), plus button for members and team chats (whole team and one per project).
+- One "Messages" icon in the rail; inside it, "Team chat" (everyone in the workspace) sits above the private one-to-one chats. UI in apps/web/features/messages; API is GET/POST /api/v1/workspaces/:id/messages.
+- Migration 20261219000000_messages is applied to the local worklane and worklane_test databases only.
+- New messages arrive by polling every 4 seconds while the chat is open. No unread badges, editing, deleting or attachments. Each conversation shows the latest 200 messages.
+- Passed: typecheck, lint, 11/11 API tests on PostgreSQL. Not run: browser or visual QA. Uncommitted, on main.
+
+## Board redesign from the owner's reference image (19 December 2026, Claude Code)
+
+- The Kanban board is now the default page; Overview is hidden (its code is kept in dashboard-content.tsx).
+- New shell: icon rail (layout/rail.tsx), projects/team/time panel (layout/sidebar.tsx), top bar, and a project header with tabs and Board/Table/List (task-workspace.tsx). Colors are the existing tokens.
+- Not copied from the image because there is no data for them: online status, view and attachment counts. Cards show priority, due date and comment count instead.
+- Passed: typecheck, lint, web build, format check. Not run: tests, browser or visual QA. Uncommitted, on main.
+
 ## Category 11-B web connected to the API, ready for QA (18 December 2026)
 
 - With NEXT_PUBLIC_API_BASE_URL set (it is in apps/web/.env.local) the web app uses the API: sign up, sign in, reset, invitations, sign out and every dashboard action. Without it, the browser demo runs as before.

@@ -10,6 +10,8 @@ import type {
   ActivityRecord,
   CommentInput,
   CommentRecord,
+  MessageInput,
+  MessageRecord,
   NotificationRecord,
   SubtaskInput,
   SubtaskPatch,
@@ -208,6 +210,34 @@ export class WorkService {
     return next
   }
 
+  async listMessages(scope: Scope, partnerId?: string, projectId?: string) {
+    if (projectId) await this.requireProject(scope.workspaceId, projectId)
+    return this.repository.listMessages(
+      scope.workspaceId,
+      scope.userId,
+      partnerId,
+      projectId
+    )
+  }
+  listRecentMessages(scope: Scope) {
+    return this.repository.listRecentMessages(scope.workspaceId, scope.userId)
+  }
+  async sendMessage(scope: Scope, { to, projectId, text }: MessageInput) {
+    if (to && (to === scope.userId || !scope.memberIds.has(to)))
+      throw new BadRequestException("Choose another member of this workspace.")
+    if (projectId) await this.requireProject(scope.workspaceId, projectId)
+    const message: MessageRecord = {
+      id: randomUUID(),
+      workspaceId: scope.workspaceId,
+      senderId: scope.userId,
+      recipientId: to ?? null,
+      projectId: projectId ?? null,
+      text,
+      createdAt: new Date().toISOString(),
+    }
+    await this.repository.addMessage(message)
+    return message
+  }
   async listComments(workspaceId: string, taskId: string) {
     await this.getTask(workspaceId, taskId)
     return this.repository.listComments(workspaceId, taskId)

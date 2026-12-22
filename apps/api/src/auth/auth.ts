@@ -32,8 +32,18 @@ const roles = {
   }),
 }
 
+// Other members load this, so a remote address is not accepted.
+const inlineImage = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/
+
 /** A malformed id would otherwise reach a uuid column and fail as a 500. */
 const checkIds = createAuthMiddleware(async (ctx) => {
+  const image: unknown = ctx.body?.image
+  if (
+    (ctx.path === "/update-user" || ctx.path === "/sign-up/email") &&
+    image != null &&
+    !(typeof image === "string" && inlineImage.test(image))
+  )
+    throw new APIError("BAD_REQUEST", { message: "That photo is not valid." })
   if (!ctx.path?.startsWith("/organization/")) return
   const ids: unknown[] = [
     ctx.query?.id,

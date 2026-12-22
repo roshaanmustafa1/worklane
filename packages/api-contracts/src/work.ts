@@ -158,3 +158,26 @@ export type ActivityRecord = {
 }
 /** Activity by someone else, with the caller's own read state. */
 export type NotificationRecord = ActivityRecord & { read: boolean }
+
+/** Neither: the whole team. `to`: a private message. `projectId`: its channel. */
+export const messageInputSchema = z
+  .strictObject({
+    to: id.optional(),
+    projectId: id.optional(),
+    text: nonEmptyStringSchema.max(4000),
+  })
+  .refine((m) => !(m.to && m.projectId), "Choose a person or a project.")
+export const messageQuerySchema = z
+  .strictObject({ with: id.optional(), project: id.optional() })
+  .refine((q) => !(q.with && q.project), "Choose a person or a project.")
+export type MessageInput = z.infer<typeof messageInputSchema>
+export type MessageQuery = z.infer<typeof messageQuerySchema>
+export type MessageRecord = {
+  id: string
+  workspaceId: string
+  senderId: string
+  recipientId: string | null
+  projectId: string | null
+  text: string
+  createdAt: string
+}

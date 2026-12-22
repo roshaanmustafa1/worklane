@@ -249,3 +249,16 @@ model Timer {
 
   @@map("timers")
 }
+
+model Message {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  seq         BigInt   @default(autoincrement())
+  senderId    String   @map("sender_id") @db.Uuid
+  recipientId String?  @map("recipient_id") @db.Uuid
+  projectId   String?  @map("project_id") @db.Uuid
+  body        String
+  createdAt   DateTime @map("created_at") @db.Timestamptz(3)
+
+  @@map("messages")
+}

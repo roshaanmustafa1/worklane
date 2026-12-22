@@ -13,11 +13,15 @@ import {
 } from "@nestjs/common"
 import {
   commentInputSchema,
+  messageInputSchema,
+  messageQuerySchema,
   pageQuerySchema,
   readSchema,
   subtaskInputSchema,
   subtaskPatchSchema,
   type CommentInput,
+  type MessageInput,
+  type MessageQuery,
   type SubtaskInput,
   type SubtaskPatch,
 } from "@worklane/api-contracts"
@@ -30,6 +34,28 @@ import { WorkService, type Scope } from "./work.service.js"
 export class CollaborationController {
   constructor(@Inject(WorkService) private readonly work: WorkService) {}
 
+  // A private conversation is only ever read as one of its two people.
+  @Get("messages")
+  @Allow("read")
+  listMessages(
+    @WorkspaceScope() scope: Scope,
+    @Query(new ZodPipe(messageQuerySchema)) query: MessageQuery
+  ) {
+    return this.work.listMessages(scope, query.with, query.project)
+  }
+  @Get("messages/recent")
+  @Allow("read")
+  listRecentMessages(@WorkspaceScope() scope: Scope) {
+    return this.work.listRecentMessages(scope)
+  }
+  @Post("messages")
+  @Allow("write")
+  sendMessage(
+    @WorkspaceScope() scope: Scope,
+    @Body(new ZodPipe(messageInputSchema)) input: MessageInput
+  ) {
+    return this.work.sendMessage(scope, input)
+  }
   @Get("tasks/:taskId/comments")
   @Allow("read")
   listComments(

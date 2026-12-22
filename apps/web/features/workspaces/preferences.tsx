@@ -2,8 +2,9 @@ import { ThemeSwitcher } from "@/components/theme-switcher"
 import { connected } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import { notificationKinds } from "../dashboard/modules"
-import { Card } from "../dashboard/shared"
-import { RecordForm } from "../views/record-form"
+import { PasswordCard } from "./password-card"
+import { ProfileCard } from "./profile-card"
+import { SettingsSection } from "./settings-section"
 
 const kindNames = {
   comments: "Comments",
@@ -16,43 +17,33 @@ export function Preferences() {
   const { preferences } = data
   return (
     <>
-      <section aria-label="Profile" className="space-y-2">
-        <h2 className="font-semibold">Profile</h2>
-        <RecordForm
-          key={data.viewer.name}
-          label="Profile"
-          submitLabel="Save profile"
-          fields={[
-            {
-              name: "displayName",
-              label: connected ? "Your name" : "Display name in this workspace",
-              maxLength: 60,
-              required: true,
-              value: data.viewer.name,
-            },
-          ]}
-          toChange={(value) => ({
-            type: "preferences",
-            preferences: {
-              ...preferences,
-              displayName: value("displayName"),
-            },
-          })}
-        />
-      </section>
-      <Card title="Appearance">
-        <div className="border-t py-3">
+      <ProfileCard />
+      {connected && <PasswordCard />}
+      <SettingsSection
+        title="Appearance"
+        description="How Worklane looks on this device."
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 p-5 text-sm font-medium">
+          Color theme
           <ThemeSwitcher />
         </div>
-      </Card>
-      <Card title="Notifications">
-        <fieldset className="space-y-2 border-t py-3 text-sm">
+      </SettingsSection>
+      <SettingsSection
+        title="Notifications"
+        description="Choose what you want to hear about."
+      >
+        <fieldset className="divide-y text-sm">
           <legend className="sr-only">Show notifications for</legend>
           {notificationKinds.map((kind) => (
-            <label key={kind} className="flex gap-3">
+            <label
+              key={kind}
+              className="flex cursor-pointer items-center justify-between gap-4 px-5 py-3.5 font-medium hover:bg-muted/50"
+            >
+              {kindNames[kind]}
               <input
                 type="checkbox"
-                className="size-4 accent-primary"
+                role="switch"
+                className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-input/60 transition-colors before:absolute before:start-0.5 before:top-0.5 before:size-4 before:rounded-full before:bg-white before:shadow-sm before:transition-transform checked:bg-primary checked:before:translate-x-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 checked={!preferences.muted.includes(kind)}
                 onChange={(event) =>
                   save({
@@ -66,11 +57,10 @@ export function Preferences() {
                   })
                 }
               />
-              {kindNames[kind]}
             </label>
           ))}
         </fieldset>
-      </Card>
+      </SettingsSection>
     </>
   )
 }

@@ -26,7 +26,7 @@ function viewUrl(workspace: string, view: View, panel: Panel) {
     params.delete("view")
     params.set("workspace", workspace)
     if (typeof view === "object") params.set("project", view.project)
-    else if (view !== "Overview") params.set("view", view)
+    else if (view !== "Kanban board") params.set("view", view)
     setPanel(params, panel)
   })
 }

@@ -1,4 +1,6 @@
+import { useTheme } from "next-themes"
 import { useState } from "react"
+import BorderGlow from "@/components/react-bits/border-glow"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
@@ -15,6 +17,7 @@ export function TimeView() {
   const [week, setWeek] = useState(() => weekStart(localDay()))
   const [editing, setEditing] = useState("")
   const [timerTask, setTimerTask] = useState("")
+  const { resolvedTheme } = useTheme()
   const activeTask = data.timer?.task || timerTask || data.tasks[0]?.id || ""
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i))
   const entries = data.timeEntries.filter(
@@ -83,25 +86,35 @@ export function TimeView() {
   }
   return (
     <>
-      <Card title="Timer">
-        <div className="flex flex-wrap items-center gap-3 border-t py-3">
-          <div className="min-w-0 flex-1 basis-60">
-            <Select
-              aria-label="Timer task"
-              value={activeTask}
-              disabled={Boolean(data.timer)}
-              onChange={(e) => setTimerTask(e.target.value)}
-            >
-              {options.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </Select>
+      {/* Lights up when a timer starts, and near the pointer. */}
+      <BorderGlow
+        animated={Boolean(data.timer)}
+        backgroundColor={resolvedTheme === "dark" ? "#161a18" : "#ffffff"}
+        borderRadius={14}
+        glowRadius={24}
+        glowColor="155 60 50"
+        colors={["#10b981", "#34d399", "#047857"]}
+      >
+        <Card title="Timer" className="border-0 bg-transparent">
+          <div className="flex flex-wrap items-center gap-3 border-t py-3">
+            <div className="min-w-0 flex-1 basis-60">
+              <Select
+                aria-label="Timer task"
+                value={activeTask}
+                disabled={Boolean(data.timer)}
+                onChange={(e) => setTimerTask(e.target.value)}
+              >
+                {options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <TaskTimer taskId={activeTask} />
           </div>
-          <TaskTimer taskId={activeTask} />
-        </div>
-      </Card>
+        </Card>
+      </BorderGlow>
       {form()}
       <div className="flex flex-wrap items-center gap-2">
         <Button

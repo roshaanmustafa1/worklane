@@ -6,8 +6,8 @@ export const metadata = { title: "Sign in | Worklane" }
 export default function Page() {
   return (
     <AuthCard
-      title="Sign in"
-      description="Welcome back. Enter your details to continue."
+      title="Welcome back"
+      description="Sign in to reach your projects, tasks and team in one place."
       footer={{
         text: "New to Worklane?",
         href: "/sign-up",

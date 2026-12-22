@@ -1,11 +1,12 @@
 import type {
   ActivityRecord,
   CommentRecord,
+  MessageRecord,
   ProjectRecord,
   SubtaskRecord,
   TaskRecord,
 } from "@worklane/api-contracts"
-import type { WorkRepository } from "./repository.js"
+import { MESSAGE_LIMIT, type WorkRepository } from "./repository.js"
 
 /** For development and tests only: data is lost when the process stops. */
 export class MemoryWorkRepository implements WorkRepository {
@@ -15,6 +16,7 @@ export class MemoryWorkRepository implements WorkRepository {
   private subtasks: SubtaskRecord[] = []
   private activity: ActivityRecord[] = []
   private reads = new Map<string, Set<string>>()
+  private messages: MessageRecord[] = []
 
   async listProjects(workspaceId: string) {
     return structuredClone(
@@ -27,6 +29,7 @@ export class MemoryWorkRepository implements WorkRepository {
     else this.projects[index] = structuredClone(project)
   }
   async deleteProject(workspaceId: string, id: string) {
+    this.messages = this.messages.filter((m) => m.projectId !== id)
     this.projects = this.projects.filter(
       (p) => p.workspaceId !== workspaceId || p.id !== id
     )
@@ -106,7 +109,40 @@ export class MemoryWorkRepository implements WorkRepository {
     }
     this.reads.set(key, set)
   }
+  async listMessages(
+    workspaceId: string,
+    userId: string,
+    partnerId?: string,
+    projectId?: string
+  ) {
+    const between = (m: MessageRecord) =>
+      partnerId
+        ? (m.senderId === userId && m.recipientId === partnerId) ||
+          (m.senderId === partnerId && m.recipientId === userId)
+        : m.recipientId === null && m.projectId === (projectId ?? null)
+    return structuredClone(
+      this.messages
+        .filter((m) => m.workspaceId === workspaceId && between(m))
+        .slice(-MESSAGE_LIMIT)
+    )
+  }
+  async listRecentMessages(workspaceId: string, userId: string) {
+    const latest = new Map<string, MessageRecord>()
+    for (const m of this.messages) {
+      const mine = m.senderId === userId || m.recipientId === userId
+      if (m.workspaceId !== workspaceId || (m.recipientId && !mine)) continue
+      const partner =
+        m.recipientId && (m.senderId === userId ? m.recipientId : m.senderId)
+      latest.set(m.projectId + ":" + partner, m)
+    }
+    return structuredClone([...latest.values()])
+  }
+  async addMessage(message: MessageRecord) {
+    this.messages.push(structuredClone(message))
+  }
+
   async purge(workspaceId: string) {
+    this.messages = this.messages.filter((m) => m.workspaceId !== workspaceId)
     this.comments = this.comments.filter((c) => c.workspaceId !== workspaceId)
     this.subtasks = this.subtasks.filter((s) => s.workspaceId !== workspaceId)
     this.activity = this.activity.filter((a) => a.workspaceId !== workspaceId)

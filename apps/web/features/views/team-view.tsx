@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { connected } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import { localDay } from "../dashboard/model"
-import { inviteRoles } from "../dashboard/modules"
+import { inviteRoles, roleName } from "../dashboard/modules"
 import { Avatar, Card, Empty } from "../dashboard/shared"
 import { RecordForm } from "./record-form"
 
@@ -30,7 +30,7 @@ export function TeamView() {
                   <div className="min-w-0 flex-1">
                     <p className="font-medium wrap-anywhere">{member.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {member.role}
+                      {roleName(member.role)}
                       {connected ? "" : " · Active (demo)"}
                     </p>
                   </div>
@@ -90,7 +90,10 @@ export function TeamView() {
               name: "role",
               label: "Role",
               type: "select",
-              options: inviteRoles,
+              options: inviteRoles.map((r) => ({
+                value: r,
+                label: roleName(r),
+              })),
               value: "Member",
             },
           ]}
@@ -112,7 +115,7 @@ export function TeamView() {
                 {invitation.email}
               </span>
               <span className="text-xs text-muted-foreground">
-                {invitation.role} · Pending
+                {roleName(invitation.role)} · Pending
               </span>
               {connected && (
                 <Button

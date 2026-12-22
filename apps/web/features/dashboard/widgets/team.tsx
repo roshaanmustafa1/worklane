@@ -1,4 +1,5 @@
 import { useWorkspace } from "../context"
+import { roleName } from "../modules"
 import { Avatar, Card } from "../shared"
 export function Team() {
   const { data } = useWorkspace()
@@ -23,7 +24,9 @@ export function Team() {
             <Avatar member={member} />
             <div>
               <p className="font-medium">{member.name}</p>
-              <p className="text-xs text-muted-foreground">{member.role}</p>
+              <p className="text-xs text-muted-foreground">
+                {roleName(member.role)}
+              </p>
             </div>
             <span className="ms-auto text-xs text-muted-foreground">
               {count} open

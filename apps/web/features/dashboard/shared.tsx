@@ -2,21 +2,50 @@ import { cn } from "@/lib/utils"
 import type { ReactNode } from "react"
 import type { Member } from "./model"
 export const tones = {
-  success: "text-success bg-success/10",
-  info: "text-info bg-info/10",
-  warning: "text-warning bg-warning/10",
+  success: "bg-emerald-700 text-white",
+  info: "bg-blue-600 text-white",
+  warning: "bg-amber-700 text-white",
 }
-export function Avatar({ member }: { member: Member }) {
+// Solid fills dark enough for white text in both themes.
+const labelTones = [
+  "bg-emerald-700",
+  "bg-blue-600",
+  "bg-violet-600",
+  "bg-amber-700",
+  "bg-rose-600",
+  "bg-cyan-700",
+]
+/** The same label always gets the same colour. */
+export function labelTone(label: string) {
+  const sum = [...label].reduce((n, c) => n + c.charCodeAt(0), 0)
+  return labelTones[sum % labelTones.length]
+}
+export function Avatar({
+  member,
+  className,
+}: {
+  member: Member
+  className?: string
+}) {
   return (
     <span
       aria-hidden
       title={member.name}
-      className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground"
+      className={cn(
+        "grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary text-xs font-semibold text-secondary-foreground",
+        className
+      )}
     >
-      {member.name
-        .split(" ")
-        .map((n) => n[0])
-        .join("")}
+      {/* Only inline images: a remote address could track who views it. */}
+      {member.image?.startsWith("data:image/") ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={member.image} alt="" className="size-full object-cover" />
+      ) : (
+        member.name
+          .split(" ")
+          .map((n) => n[0])
+          .join("")
+      )}
     </span>
   )
 }

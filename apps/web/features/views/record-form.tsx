@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import type { Change } from "../dashboard/model"
 
@@ -24,6 +25,7 @@ export function RecordForm({
   toChange,
   done,
   cancel,
+  className,
 }: {
   label: string
   fields: Field[]
@@ -31,6 +33,7 @@ export function RecordForm({
   toChange: (value: (name: string) => string) => Change
   done?: () => void
   cancel?: () => void
+  className?: string
 }) {
   const { save } = useWorkspace()
   const [pending, setPending] = useState(false)
@@ -60,7 +63,10 @@ export function RecordForm({
       onKeyDown={(e) => {
         if (e.key === "Escape" && !pending) cancel?.()
       }}
-      className="grid gap-3 rounded-xl border bg-card p-4 text-sm font-medium sm:grid-cols-2"
+      className={cn(
+        "grid gap-3 rounded-xl border bg-card p-4 text-sm font-medium sm:grid-cols-2",
+        className
+      )}
     >
       {fields.map((field, index) => (
         <label

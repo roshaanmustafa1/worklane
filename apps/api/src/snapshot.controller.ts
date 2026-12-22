@@ -64,6 +64,7 @@ export class SnapshotController {
       members: members.map((m) => ({
         userId: m.userId,
         name: m.user.name,
+        image: m.user.image ?? null,
         role: m.role as WorkspaceRole,
       })),
       projects,

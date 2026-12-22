@@ -1,6 +1,7 @@
 import type {
   ActivityRecord,
   CommentRecord,
+  MessageRecord,
   ProjectRecord,
   SubtaskRecord,
   TaskRecord,
@@ -37,6 +38,23 @@ export interface WorkRepository {
     ids: string[],
     read: boolean
   ): Promise<void>
+  /**
+   * Oldest first, the latest MESSAGE_LIMIT. With partner: only what the two of
+   * them sent each other. With project: its channel. Neither: the team channel.
+   */
+  listMessages(
+    workspaceId: string,
+    userId: string,
+    partnerId?: string,
+    projectId?: string
+  ): Promise<MessageRecord[]>
+  /** The newest message of every conversation the user can see. */
+  listRecentMessages(
+    workspaceId: string,
+    userId: string
+  ): Promise<MessageRecord[]>
+  addMessage(message: MessageRecord): Promise<void>
   purge(workspaceId: string): Promise<void>
 }
+export const MESSAGE_LIMIT = 200
 export const WORK_REPOSITORY = Symbol("WorkRepository")

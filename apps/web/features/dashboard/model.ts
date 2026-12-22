@@ -1,6 +1,12 @@
 import type { ModuleChange, ModuleData } from "./modules"
 
-export type Member = { id: string; name: string; role: string }
+export type Member = {
+  id: string
+  name: string
+  role: string
+  /** A small data URL. */
+  image?: string
+}
 export const accents = ["success", "info", "warning"] as const
 export type ProjectFields = {
   name: string

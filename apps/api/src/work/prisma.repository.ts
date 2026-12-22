@@ -2,6 +2,7 @@ import { ConflictException } from "@nestjs/common"
 import type {
   ActivityRecord,
   CommentRecord,
+  MessageRecord,
   ProjectRecord,
   SubtaskRecord,
   TaskRecord,
@@ -14,7 +15,7 @@ import {
   type Transaction,
 } from "../database/client.js"
 import type { Task as TaskRow } from "../generated/prisma/client.js"
-import type { WorkRepository } from "./repository.js"
+import { MESSAGE_LIMIT, type WorkRepository } from "./repository.js"
 
 function toTask(row: TaskRow): TaskRecord {
   return {
@@ -262,10 +263,84 @@ export class PrismaWorkRepository implements WorkRepository {
     })
   }
 
+  async listMessages(
+    workspaceId: string,
+    userId: string,
+    partnerId?: string,
+    projectId?: string
+  ): Promise<MessageRecord[]> {
+    const rows = await this.in(workspaceId, (tx) =>
+      tx.message.findMany({
+        where: {
+          tenantId: workspaceId,
+          ...(partnerId
+            ? {
+                OR: [
+                  { senderId: userId, recipientId: partnerId },
+                  { senderId: partnerId, recipientId: userId },
+                ],
+              }
+            : { recipientId: null, projectId: projectId ?? null }),
+        },
+        orderBy: { seq: "desc" },
+        take: MESSAGE_LIMIT,
+      })
+    )
+    return rows.reverse().map((row) => ({
+      id: row.id,
+      workspaceId: row.tenantId,
+      senderId: row.senderId,
+      recipientId: row.recipientId,
+      projectId: row.projectId,
+      text: row.body,
+      createdAt: row.createdAt.toISOString(),
+    }))
+  }
+  async listRecentMessages(
+    workspaceId: string,
+    userId: string
+  ): Promise<MessageRecord[]> {
+    // Row-level security already binds the workspace; the filter is explicit.
+    const rows = await this.in(
+      workspaceId,
+      (tx) => tx.$queryRaw<Omit<MessageRecord, "workspaceId">[]>`
+        SELECT DISTINCT ON (project_id, partner)
+          id, sender_id AS "senderId", recipient_id AS "recipientId",
+          project_id AS "projectId", body AS text, created_at AS "createdAt"
+        FROM (
+          SELECT *, CASE
+            WHEN recipient_id IS NULL THEN NULL
+            WHEN sender_id = ${userId}::uuid THEN recipient_id
+            ELSE sender_id
+          END AS partner
+          FROM messages
+          WHERE tenant_id = ${workspaceId}::uuid AND (
+            recipient_id IS NULL
+            OR sender_id = ${userId}::uuid
+            OR recipient_id = ${userId}::uuid
+          )
+        ) visible
+        ORDER BY project_id, partner, seq DESC`
+    )
+    return rows.map((row) => ({
+      ...row,
+      workspaceId,
+      createdAt: new Date(row.createdAt).toISOString(),
+    }))
+  }
+  async addMessage({ workspaceId, text, ...message }: MessageRecord) {
+    await this.in(workspaceId, (tx) =>
+      tx.message.create({
+        data: { ...message, tenantId: workspaceId, body: text },
+      })
+    )
+  }
+
   async purge(workspaceId: string) {
     // Deleting the workspace already cascades; this covers a direct call.
     await this.in(workspaceId, async (tx) => {
       const where = { tenantId: workspaceId }
+      await tx.message.deleteMany({ where })
       await tx.issue.deleteMany({ where })
       await tx.testCase.deleteMany({ where })
       await tx.document.deleteMany({ where })

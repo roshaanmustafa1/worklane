@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { StatCard } from "@/components/ui/stat-card"
 import { connected } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import { isSeedWorkspace } from "../dashboard/data/workspaces"
-import { Card } from "../dashboard/shared"
+import { SettingsSection } from "./settings-section"
 
 function NameForm({
   label,
@@ -27,7 +28,7 @@ function NameForm({
     setMessage(error ?? "Saved.")
   }
   return (
-    <form onSubmit={handle} className="space-y-2 border-t py-3">
+    <form onSubmit={handle} className="space-y-2 p-5">
       <div className="flex flex-wrap items-end gap-2">
         <label className="grid min-w-0 flex-1 basis-60 gap-1.5 text-sm font-medium">
           {label}
@@ -73,23 +74,48 @@ export function SettingsView() {
   }
   return (
     <>
-      <Card title="Workspace name">
+      <SettingsSection
+        title="Workspace"
+        description="An overview and the name everyone sees."
+      >
+        <div className="grid grid-cols-2 gap-3 border-b p-5 sm:grid-cols-4">
+          <StatCard label="Members" value={data.members.length} />
+          <StatCard
+            label="Projects"
+            value={data.projects.filter((p) => !p.archived).length}
+          />
+          <StatCard
+            label="Open tasks"
+            value={data.tasks.filter((t) => !t.done).length}
+          />
+          <StatCard
+            label="Completed"
+            value={data.tasks.filter((t) => t.done).length}
+          />
+        </div>
         <NameForm
-          label="Name"
+          label="Workspace name"
           action="Rename"
           initial={data.workspace.name}
           submit={renameWorkspace}
         />
-      </Card>
-      <Card title="New workspace">
+      </SettingsSection>
+      <SettingsSection
+        title="New workspace"
+        description="A separate space with its own projects and members."
+      >
         <NameForm
           label="New workspace name"
           action="Create workspace"
           submit={createWorkspace}
         />
-      </Card>
-      <Card title="Delete workspace">
-        <div className="space-y-3 border-t py-3 text-sm">
+      </SettingsSection>
+      <SettingsSection
+        title="Danger zone"
+        description="Deleting a workspace cannot be undone."
+        danger
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 p-5 text-sm">
           <p className="text-muted-foreground">
             {sample
               ? "Sample workspaces cannot be deleted."
@@ -101,12 +127,12 @@ export function SettingsView() {
             <span>Delete workspace</span>
           </Button>
           {error && (
-            <p role="alert" className="text-destructive">
+            <p role="alert" className="w-full text-destructive">
               {error}
             </p>
           )}
         </div>
-      </Card>
+      </SettingsSection>
     </>
   )
 }

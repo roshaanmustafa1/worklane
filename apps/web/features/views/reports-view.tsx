@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Select } from "@/components/ui/select"
+import { StatCard } from "@/components/ui/stat-card"
 import { useWorkspace } from "../dashboard/context"
 import { localDay, priorities, stages } from "../dashboard/model"
 import { formatMinutes } from "../dashboard/modules"
@@ -93,14 +94,11 @@ export function ReportsView() {
           ))}
         </Select>
       </div>
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map(([label, value]) => (
-          <div key={label} className="rounded-xl border bg-card p-4">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-2xl font-semibold">{value}</dd>
-          </div>
+          <StatCard key={label} label={String(label)} value={value ?? ""} />
         ))}
-      </dl>
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Bars
           title="Project progress"

@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
+import { DoneSpark } from "@/components/ui/done-spark"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
+import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
+import { labelTone } from "../dashboard/shared"
 import {
   priorities,
   stages,
@@ -170,7 +173,10 @@ export function TaskProperties({ task }: { task: Task }) {
                   ? task.labels.map((label) => (
                       <span
                         key={label}
-                        className="max-w-full rounded-md border px-2 py-1 text-xs wrap-anywhere"
+                        className={cn(
+                          "max-w-full rounded-md px-2 py-1 text-xs font-semibold wrap-anywhere text-white",
+                          labelTone(label)
+                        )}
                       >
                         {label}
                       </span>
@@ -179,14 +185,16 @@ export function TaskProperties({ task }: { task: Task }) {
               </dd>
             </div>
           </dl>
-          <Button
-            className="w-full"
-            variant={task.done ? "outline" : "default"}
-            disabled={pending}
-            onClick={() => commit({ type: "toggle", id: task.id })}
-          >
-            {task.done ? "Reopen task" : "Mark complete"}
-          </Button>
+          <DoneSpark disabled={task.done}>
+            <Button
+              className="w-full"
+              variant={task.done ? "outline" : "default"}
+              disabled={pending}
+              onClick={() => commit({ type: "toggle", id: task.id })}
+            >
+              {task.done ? "Reopen task" : "Mark complete"}
+            </Button>
+          </DoneSpark>
         </>
       )}
       {error && (

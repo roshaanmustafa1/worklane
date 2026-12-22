@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react"
+import type { Chat } from "../messages/data"
 import type { Dashboard, Change, Workspace } from "./model"
 export type Panel =
   | "search"
@@ -25,6 +26,7 @@ export type View =
   | "Deadlines"
   | "Projects"
   | "Settings"
+  | "Messages"
   | { project: string }
 type WorkspaceState = {
   data: Dashboard
@@ -43,6 +45,9 @@ type WorkspaceState = {
   navigate: (view: View) => void
   panel: Panel
   open: (panel: Panel) => void
+  /** The conversation the Messages view shows. */
+  chat: Chat
+  openChat: (chat: Chat) => void
 }
 export const WorkspaceContext = createContext<WorkspaceState | null>(null)
 export function useWorkspace() {

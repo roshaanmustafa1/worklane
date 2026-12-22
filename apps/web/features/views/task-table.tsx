@@ -44,7 +44,7 @@ function preferences(): { hidden: Column[]; compact: boolean } {
   }
 }
 
-export function TaskTable() {
+export function TaskTable({ project }: { project?: string | undefined }) {
   const { data, open, save } = useWorkspace()
   const toast = useToast()
   const [filters, setFilters] = useState(defaults)
@@ -72,9 +72,10 @@ export function TaskTable() {
       return priorities.indexOf(a.priority) - priorities.indexOf(b.priority)
     return cell(a, sort.column).localeCompare(cell(b, sort.column))
   }
-  const rows = filterTasks(data.tasks, filters).sort(
-    (a, b) => compare(a, b) * (sort.descending ? -1 : 1)
-  )
+  const rows = filterTasks(data.tasks, {
+    ...filters,
+    project: project ?? filters.project,
+  }).sort((a, b) => compare(a, b) * (sort.descending ? -1 : 1))
   // Bulk actions only ever reach rows that are on screen.
   const chosen = rows.filter((t) => selected.includes(t.id)).map((t) => t.id)
   const visible = columns.filter((c) => !view.hidden.includes(c))
@@ -102,7 +103,12 @@ export function TaskTable() {
   }
   return (
     <>
-      <BoardToolbar filters={filters} onChange={setFilters} table />
+      <BoardToolbar
+        filters={filters}
+        onChange={setFilters}
+        table
+        fixedProject={Boolean(project)}
+      />
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <div className="flex rounded-lg bg-muted p-1">
           {[false, true].map((compact) => (
@@ -114,7 +120,7 @@ export function TaskTable() {
               onClick={() => remember({ ...view, compact })}
               className="aria-pressed:bg-card aria-pressed:shadow-xs"
             >
-              {compact ? "List" : "Table"}
+              {compact ? "Compact" : "Comfortable"}
             </Button>
           ))}
         </div>

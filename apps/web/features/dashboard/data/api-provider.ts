@@ -73,6 +73,7 @@ async function load(id: string): Promise<Dashboard> {
     id: m.userId,
     name: m.name,
     role: capital(m.role),
+    ...(m.image ? { image: m.image } : {}),
   }))
   const viewer = members.find((m) => m.id === snapshot.viewerId)
   if (!viewer) throw new Error("Not a member of this workspace")

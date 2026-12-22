@@ -1,4 +1,5 @@
-import { Plus, SlidersHorizontal } from "lucide-react"
+import { ArrowLeft, Plus, SlidersHorizontal } from "lucide-react"
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { useWorkspace } from "./context"
 import { Projects } from "./widgets/projects"
@@ -7,29 +8,15 @@ import { Deadlines } from "./widgets/deadlines"
 import { Team } from "./widgets/team"
 import { Activity } from "./widgets/activity"
 import { ProjectsView } from "../projects/projects-view"
+import { TaskWorkspace } from "./task-workspace"
 import { SettingsView } from "../workspaces/settings-view"
 import { Preferences } from "../workspaces/preferences"
 import { localDay } from "./model"
 import dynamic from "next/dynamic"
-const KanbanBoard = dynamic(
-  () => import("../kanban/kanban-board").then((m) => m.KanbanBoard),
-  {
-    loading: () => (
-      <p role="status" className="text-sm text-muted-foreground">
-        Loading board…
-      </p>
-    ),
-  }
-)
-
 const loading = () => (
   <p role="status" className="text-sm text-muted-foreground">
     Loading view…
   </p>
-)
-const TaskTable = dynamic(
-  () => import("../views/task-table").then((m) => m.TaskTable),
-  { loading }
 )
 const CalendarView = dynamic(
   () => import("../views/calendar-view").then((m) => m.CalendarView),
@@ -62,6 +49,10 @@ const ReportsView = dynamic(
 const QaView = dynamic(() => import("../views/qa-view").then((m) => m.QaView), {
   loading,
 })
+const MessagesView = dynamic(
+  () => import("../messages/messages-view").then((m) => m.MessagesView),
+  { loading }
+)
 const taskViews = [
   "Projects",
   "Settings",
@@ -73,19 +64,50 @@ const taskViews = [
   "QA",
 ]
 
+// Opened from the tabs above the tasks, so they need a way back.
+const taskTabs = ["Documents", "QA", "Activity"]
+
+// Each child fades in, including views that load after the page has changed.
+const enter =
+  "space-y-5 motion-safe:*:animate-in motion-safe:*:fade-in motion-safe:*:slide-in-from-bottom-2 motion-safe:*:duration-300"
+
 export function DashboardContent() {
   const { view, data, open, navigate } = useWorkspace()
-  if (view === "Kanban board") return <KanbanBoard />
+  // The board or project the user was on last, as a project id or view name.
+  const [lastTasks, setLastTasks] = useState("Kanban board")
+  const tasksKey =
+    typeof view === "object"
+      ? view.project
+      : view === "Kanban board" || view === "Task list"
+        ? view
+        : null
+  if (tasksKey && tasksKey !== lastTasks) setLastTasks(tasksKey)
+  function backToTasks() {
+    if (data.projects.some((p) => p.id === lastTasks))
+      navigate({ project: lastTasks })
+    else navigate(lastTasks === "Task list" ? "Task list" : "Kanban board")
+  }
+  if (
+    view === "Kanban board" ||
+    view === "Task list" ||
+    typeof view === "object"
+  )
+    return (
+      <div
+        key={typeof view === "object" ? view.project : view}
+        className={enter}
+      >
+        <TaskWorkspace />
+      </div>
+    )
+  // The chat fills the screen, so it has no page heading above it.
+  if (view === "Messages") return <MessagesView />
   const mine = data.tasks.filter((t) => t.owner === data.viewer.id)
   const due = mine.filter((t) => !t.done && t.due === localDay()).length
   const now = new Date()
   const hour = now.getHours()
   const greeting =
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
-  const project =
-    typeof view === "object"
-      ? data.projects.find((p) => p.id === view.project)
-      : null
   const overview = view === "Overview"
   const hidden = data.hidden
   const active = data.projects.filter((p) => !p.archived)
@@ -94,7 +116,13 @@ export function DashboardContent() {
   const right =
     !hidden.includes("Upcoming deadlines") || !hidden.includes("Team")
   return (
-    <>
+    <div key={view} className={enter}>
+      {taskTabs.includes(view) && (
+        <Button variant="ghost" size="sm" onClick={backToTasks}>
+          <ArrowLeft />
+          Back to tasks
+        </Button>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1.5">
           <p className="text-sm text-muted-foreground">
@@ -105,11 +133,7 @@ export function DashboardContent() {
             })}
           </p>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            {overview
-              ? greeting + ", " + data.viewer.name.split(" ")[0]
-              : typeof view === "string"
-                ? view
-                : project?.name}
+            {overview ? greeting + ", " + data.viewer.name.split(" ")[0] : view}
           </h1>
           {overview && (
             <p className="text-sm text-muted-foreground">
@@ -125,7 +149,7 @@ export function DashboardContent() {
               Customize
             </Button>
           )}
-          {!(typeof view === "string" && taskViews.includes(view)) && (
+          {!taskViews.includes(view) && (
             <Button disabled={!active.length} onClick={() => open("add")}>
               <Plus />
               Add task
@@ -168,38 +192,14 @@ export function DashboardContent() {
           </div>
         </>
       )}
-      {project && (project.description || project.archived) && (
-        <p className="text-sm wrap-anywhere text-muted-foreground">
-          {project.archived && "Archived project. "}
-          {project.description}
-        </p>
-      )}
-      {project && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => navigate("Projects")}
-        >
-          Manage projects
-        </Button>
-      )}
-      {view === "Task list" && <TaskTable />}
       {view === "Calendar" && <CalendarView />}
       {view === "Timeline" && <TimelineView />}
       {view === "Projects" && <ProjectsView />}
       {view === "Settings" && (
-        <>
+        <div className="max-w-5xl divide-y">
           <Preferences />
           <SettingsView />
-        </>
-      )}
-      {project && (
-        <TaskList
-          key={project.id}
-          title="Project tasks"
-          tasks={data.tasks.filter((t) => t.project === project.id)}
-          showOwner
-        />
+        </div>
       )}
       {view === "My tasks" && <TaskList title="Assigned to me" tasks={mine} />}
       {view === "Team" && <TeamView />}
@@ -210,6 +210,6 @@ export function DashboardContent() {
       {view === "QA" && <QaView />}
       {view === "Deadlines" && <Deadlines />}
       {view === "Activity" && <Activity />}
-    </>
+    </div>
   )
 }

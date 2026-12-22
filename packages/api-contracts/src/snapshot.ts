@@ -17,7 +17,12 @@ import type {
 /** Everything the dashboard shows for one workspace, in one response. */
 export type WorkspaceSnapshot = {
   viewerId: string
-  members: { userId: string; name: string; role: WorkspaceRole }[]
+  members: {
+    userId: string
+    name: string
+    role: WorkspaceRole
+    image?: string | null
+  }[]
   projects: ProjectRecord[]
   tasks: TaskRecord[]
   subtasks: SubtaskRecord[]

@@ -1,21 +1,28 @@
 import { useState } from "react"
-import { Filter, Search, ArrowDownWideNarrow } from "lucide-react"
+import { Filter, Search, ArrowDownWideNarrow, X } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import { priorities, stages } from "../dashboard/model"
 import { defaults, type Filters } from "./filters"
+
+// Borderless inside the bar, so the bar itself is the only outline.
+const control = "h-9 rounded-lg border-transparent font-medium hover:bg-muted"
+const boxed = "h-9 rounded-lg border-transparent bg-muted"
 
 export function BoardToolbar({
   filters,
   onChange,
   table = false,
+  fixedProject = false,
 }: {
   filters: Filters
   onChange: (filters: Filters) => void
   /** Tables filter by status and sort from their column headers. */
   table?: boolean
+  fixedProject?: boolean
 }) {
   const { data } = useWorkspace()
   const [expanded, setExpanded] = useState(false)
@@ -35,60 +42,84 @@ export function BoardToolbar({
       ) => onChange({ ...filters, [name]: event.target.value }),
     }
   }
+  const changed =
+    count > 0 || filters.project || filters.query || filters.sort !== "Manual"
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="rounded-xl border bg-card p-1.5 shadow-panel">
+      <div className="flex flex-wrap items-center gap-1.5">
         <div className="relative min-w-44 flex-1 sm:max-w-72">
           <Search
             aria-hidden
-            className="absolute start-3 top-3 size-4 text-muted-foreground"
+            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
             aria-label="Search cards"
             placeholder="Search cards"
-            className="ps-9"
+            className={cn(control, "bg-muted ps-9 font-normal")}
             {...field("query")}
           />
         </div>
-        <Select aria-label="Project" {...field("project")}>
-          <option value="">All projects</option>
-          {data.projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </Select>
+        <span aria-hidden className="mx-1 hidden h-5 w-px bg-border sm:block" />
+        {!fixedProject && (
+          <Select
+            aria-label="Project"
+            className={control}
+            {...field("project")}
+          >
+            <option value="">All projects</option>
+            {data.projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+        )}
         <Button
-          variant={expanded || count ? "secondary" : "outline"}
+          variant="ghost"
+          className={cn("h-9", (expanded || count > 0) && "bg-muted")}
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
           <Filter />
-          Filters{count > 0 && " (" + count + ")"}
+          Filters
+          {count > 0 && (
+            <span className="grid size-5 place-items-center rounded-full bg-primary text-xs text-primary-foreground">
+              {count}
+            </span>
+          )}
         </Button>
-        <div className={table ? "hidden" : "relative"}>
-          <ArrowDownWideNarrow
-            className="pointer-events-none absolute start-3 top-3 z-10 size-4"
-            aria-hidden
-          />
-          <Select aria-label="Sort cards" className="ps-9" {...field("sort")}>
-            {["Manual", "Priority", "Due date", "Title"].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </Select>
-        </div>
-        {(count > 0 ||
-          filters.project ||
-          filters.query ||
-          filters.sort !== "Manual") && (
-          <Button variant="ghost" size="sm" onClick={() => onChange(defaults)}>
+        {!table && (
+          <div className="relative">
+            <ArrowDownWideNarrow
+              className="pointer-events-none absolute start-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Select
+              aria-label="Sort cards"
+              className={cn(control, "ps-9")}
+              {...field("sort")}
+            >
+              {["Manual", "Priority", "Due date", "Title"].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </Select>
+          </div>
+        )}
+        {changed && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ms-auto text-muted-foreground"
+            onClick={() => onChange(defaults)}
+          >
+            <X />
             Reset
           </Button>
         )}
       </div>
       {expanded && (
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          <Select aria-label="Assignee" {...field("owner")}>
+        <div className="mt-1.5 grid gap-1.5 border-t pt-1.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 sm:grid-cols-2 xl:grid-cols-4">
+          <Select aria-label="Assignee" className={boxed} {...field("owner")}>
             <option value="">All assignees</option>
             {data.members.map((m) => (
               <option key={m.id} value={m.id}>
@@ -97,26 +128,30 @@ export function BoardToolbar({
             ))}
           </Select>
           {table && (
-            <Select aria-label="Status" {...field("stage")}>
+            <Select aria-label="Status" className={boxed} {...field("stage")}>
               <option value="">All statuses</option>
               {stages.map((x) => (
                 <option key={x}>{x}</option>
               ))}
             </Select>
           )}
-          <Select aria-label="Priority" {...field("priority")}>
+          <Select
+            aria-label="Priority"
+            className={boxed}
+            {...field("priority")}
+          >
             <option value="">All priorities</option>
             {priorities.map((x) => (
               <option key={x}>{x}</option>
             ))}
           </Select>
-          <Select aria-label="Label" {...field("label")}>
+          <Select aria-label="Label" className={boxed} {...field("label")}>
             <option value="">All labels</option>
             {labels.map((x) => (
               <option key={x}>{x}</option>
             ))}
           </Select>
-          <Select aria-label="Due date" {...field("due")}>
+          <Select aria-label="Due date" className={boxed} {...field("due")}>
             <option value="">All dates</option>
             <option>Overdue</option>
             <option>Today</option>

@@ -1,14 +1,14 @@
 import dynamic from "next/dynamic"
-import { ThemeSwitcher } from "@/components/theme-switcher"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
-import Link from "next/link"
-import { connected, signOut } from "../../api/client"
+import { connected } from "../../api/client"
 import { useWorkspace } from "../context"
+import { roleName } from "../modules"
 import { notificationsFor } from "../notifications"
 import { ActivityList } from "../widgets/activity"
 import { AddTask } from "./add-task"
 import { Customize } from "./customize"
+import { Profile } from "./profile"
 import { Search } from "./search"
 
 const TaskDetail = dynamic(
@@ -31,7 +31,10 @@ export function Panels() {
       : null
   const headings = {
     search: ["Search workspace", data.workspace.name],
-    profile: [data.viewer.name, data.viewer.role + " · " + data.workspace.name],
+    profile: [
+      data.viewer.name,
+      roleName(data.viewer.role) + " · " + data.workspace.name,
+    ],
     notifications: ["Notifications", "Updates from your team"],
     customize: [
       "Customize dashboard",
@@ -63,31 +66,13 @@ export function Panels() {
       <DialogContent
         title={title}
         description={description}
-        className={task ? "max-w-5xl" : undefined}
+        bare={panel === "search" || panel === "profile"}
+        className={
+          panel === "profile" ? "max-w-sm" : task ? "max-w-5xl" : undefined
+        }
       >
         {panel === "search" && <Search />}
-        {panel === "profile" && (
-          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-            Appearance
-            <ThemeSwitcher />
-            {connected ? (
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => signOut()}
-              >
-                Sign out
-              </Button>
-            ) : (
-              <Link
-                href="/sign-in"
-                className="w-full font-medium text-primary underline-offset-4 hover:underline"
-              >
-                Preview account screens
-              </Link>
-            )}
-          </div>
-        )}
+        {panel === "profile" && <Profile />}
         {panel === "notifications" && (
           <>
             <ActivityList notifications />

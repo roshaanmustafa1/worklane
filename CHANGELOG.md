@@ -92,3 +92,7 @@
 Category 11 QA fixes (C11-01 to C11-10): honest forgot-password message without SMTP, timer refusal names the other workspace, account and team screen fixes, malformed invitation ids return 400.
 
 Category 11: development seed, and backup/restore scripts fixed and drilled locally.
+
+## Unreleased — Messaging
+
+- Added a whole-team chat and private one-to-one messages, with sidebar entries, a messages table with row-level security, and API tests.

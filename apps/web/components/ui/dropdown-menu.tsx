@@ -40,3 +40,23 @@ export function DropdownMenuRadioItem({
     </Menu.RadioItem>
   )
 }
+
+export function DropdownMenuItem({
+  onClick,
+  disabled,
+  children,
+}: {
+  onClick: () => void
+  disabled?: boolean
+  children: ReactNode
+}) {
+  return (
+    <Menu.Item
+      onClick={onClick}
+      disabled={disabled}
+      className="cursor-pointer rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50"
+    >
+      {children}
+    </Menu.Item>
+  )
+}
