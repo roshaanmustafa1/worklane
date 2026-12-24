@@ -1,3 +1,4 @@
+import { assigneesOf } from "../dashboard/model"
 import { useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -17,7 +18,9 @@ export function CalendarView() {
   const [project, setProject] = useState("")
   const [owner, setOwner] = useState("")
   const tasks = data.tasks.filter(
-    (t) => (!project || t.project === project) && (!owner || t.owner === owner)
+    (t) =>
+      (!project || t.project === project) &&
+      (!owner || assigneesOf(t).includes(owner))
   )
   const first = month ? selected.slice(0, 8) + "01" : weekStart(selected)
   const gridStart = weekStart(first)
@@ -61,7 +64,7 @@ export function CalendarView() {
         <h2 aria-live="polite" className="me-auto font-semibold">
           {title}
         </h2>
-        <div className="flex rounded-lg bg-muted p-1">
+        <div className="flex rounded-full border bg-muted p-1">
           {[true, false].map((value) => (
             <Button
               key={String(value)}
@@ -100,7 +103,7 @@ export function CalendarView() {
           ))}
         </Select>
       </div>
-      <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="overflow-hidden rounded-2xl border bg-card shadow-panel">
         <div
           aria-hidden
           className="grid grid-cols-7 border-b text-center text-xs font-medium text-muted-foreground"
@@ -111,7 +114,11 @@ export function CalendarView() {
             </span>
           ))}
         </div>
-        <ul className="grid grid-cols-7">
+        <ul
+          // A new month or week fades in.
+          key={days[0] + "-" + days.length}
+          className="grid grid-cols-7 motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in"
+        >
           {days.map((day) => {
             const due = dueOn(day)
             return (
@@ -180,7 +187,7 @@ export function CalendarView() {
       </div>
       <section
         aria-label="Selected date"
-        className="rounded-xl border bg-card px-5 py-3"
+        className="rounded-2xl border bg-card px-5 py-3 shadow-panel"
       >
         <h2 className="py-2 font-semibold">
           {formatDay(selected, {

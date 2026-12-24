@@ -79,3 +79,11 @@ export async function signOut() {
   }
   location.replace("/sign-in")
 }
+
+/** A file the API serves to the signed-in user. */
+export async function requestFile(path: string): Promise<Blob> {
+  const response = await fetch(apiUrl + path, { credentials: "include" })
+  if (!response.ok)
+    throw new ApiRequestError("Could not load the file.", response.status)
+  return response.blob()
+}

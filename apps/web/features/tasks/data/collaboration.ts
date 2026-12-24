@@ -42,6 +42,25 @@ export function changeCollaboration(
       }
       action = "commented on"
       break
+    case "attach":
+      task = {
+        ...previous,
+        attachments: [
+          ...(previous.attachments ?? []),
+          ...change.files.map((file) => ({ ...file, id: crypto.randomUUID() })),
+        ],
+      }
+      action = "attached a file to"
+      break
+    case "detach":
+      task = {
+        ...previous,
+        attachments: (previous.attachments ?? []).filter(
+          (file) => file.id !== change.attachment
+        ),
+      }
+      action = "removed a file from"
+      break
     case "add-subtask":
       task = {
         ...previous,

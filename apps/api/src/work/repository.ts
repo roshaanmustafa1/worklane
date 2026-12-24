@@ -4,6 +4,7 @@ import type {
   MessageRecord,
   ProjectRecord,
   SubtaskRecord,
+  TaskAttachmentRecord,
   TaskRecord,
 } from "@worklane/api-contracts"
 
@@ -17,7 +18,7 @@ export interface WorkRepository {
   deleteProject(workspaceId: string, id: string): Promise<void>
   /** In board order. */
   listTasks(workspaceId: string): Promise<TaskRecord[]>
-  /** Writes all the tasks or none. New tasks go to the end. */
+  /** Writes all the tasks or none. New tasks go to the top. */
   saveTasks(tasks: TaskRecord[]): Promise<void>
   /** Places an existing task before another, or at the end. */
   placeTask(task: TaskRecord, beforeId?: string): Promise<void>
@@ -27,6 +28,16 @@ export interface WorkRepository {
   listSubtasks(workspaceId: string, taskId?: string): Promise<SubtaskRecord[]>
   saveSubtask(subtask: SubtaskRecord): Promise<void>
   deleteSubtask(workspaceId: string, id: string): Promise<void>
+  listAttachments(
+    workspaceId: string,
+    taskId?: string
+  ): Promise<TaskAttachmentRecord[]>
+  addAttachment(record: TaskAttachmentRecord, data: Buffer): Promise<void>
+  readAttachment(
+    workspaceId: string,
+    id: string
+  ): Promise<Uint8Array | undefined>
+  deleteAttachment(workspaceId: string, id: string): Promise<void>
   /** Newest first. */
   listActivity(workspaceId: string): Promise<ActivityRecord[]>
   addActivity(entries: ActivityRecord[]): Promise<void>
@@ -53,8 +64,32 @@ export interface WorkRepository {
     workspaceId: string,
     userId: string
   ): Promise<MessageRecord[]>
-  addMessage(message: MessageRecord): Promise<void>
+  addMessage(message: MessageRecord, data?: Buffer): Promise<void>
+  /** Fields left out keep their value. */
+  saveChatState(
+    workspaceId: string,
+    userId: string,
+    chat: string,
+    state: { seenAt?: string; typingAt?: string | null }
+  ): Promise<void>
+  /** One conversation's rows, optionally one person's. */
+  listChatStates(
+    workspaceId: string,
+    chat: string,
+    userId?: string
+  ): Promise<ChatState[]>
+  /** Only from the team, a project, or a chat the user is one of. */
+  getAttachment(
+    workspaceId: string,
+    userId: string,
+    messageId: string
+  ): Promise<{ name: string; type: string; data: Uint8Array } | undefined>
   purge(workspaceId: string): Promise<void>
 }
 export const MESSAGE_LIMIT = 200
+export type ChatState = {
+  userId: string
+  seenAt: string | null
+  typingAt: string | null
+}
 export const WORK_REPOSITORY = Symbol("WorkRepository")

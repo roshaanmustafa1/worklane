@@ -13,6 +13,7 @@ import {
 } from "@nestjs/common"
 import {
   projectInputSchema,
+  projectListSchema,
   projectPatchSchema,
   taskBulkSchema,
   taskInputSchema,
@@ -20,6 +21,7 @@ import {
   taskPatchSchema,
   taskQuerySchema,
   type ProjectInput,
+  type ProjectListInput,
   type ProjectPatch,
   type TaskBulk,
   type TaskInput,
@@ -47,7 +49,16 @@ export class WorkController {
     @WorkspaceScope() scope: Scope,
     @Body(new ZodPipe(projectInputSchema)) input: ProjectInput
   ) {
-    return this.work.createProject(scope.workspaceId, input)
+    return this.work.createProject(scope, input)
+  }
+  @Post("projects/:id/lists")
+  @Allow("manage")
+  addList(
+    @WorkspaceScope() scope: Scope,
+    @Param("id") id: string,
+    @Body(new ZodPipe(projectListSchema)) input: ProjectListInput
+  ) {
+    return this.work.addList(scope.workspaceId, id, input.name)
   }
   @Patch("projects/:id")
   @Allow("manage")
@@ -56,7 +67,7 @@ export class WorkController {
     @Param("id") id: string,
     @Body(new ZodPipe(projectPatchSchema)) patch: ProjectPatch
   ) {
-    return this.work.updateProject(scope.workspaceId, id, patch)
+    return this.work.updateProject(scope, id, patch)
   }
   @Delete("projects/:id")
   @Allow("manage")

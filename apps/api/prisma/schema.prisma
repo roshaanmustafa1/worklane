@@ -120,6 +120,8 @@ model Project {
   description String
   accent      String
   archived    Boolean @default(false)
+  memberIds   String[] @default([]) @map("member_ids") @db.Uuid
+  lists       String[] @default([])
 
   @@map("projects")
 }
@@ -138,6 +140,7 @@ model Task {
   labels      String[]
   version     Int
   position    Int
+  coAssigneeIds String[] @default([]) @map("co_assignee_ids") @db.Uuid
 
   @@map("tasks")
 }
@@ -259,6 +262,35 @@ model Message {
   projectId   String?  @map("project_id") @db.Uuid
   body        String
   createdAt   DateTime @map("created_at") @db.Timestamptz(3)
+  attachmentName String? @map("attachment_name")
+  attachmentType String? @map("attachment_type")
+  attachmentSize Int?    @map("attachment_size")
+  attachmentData Bytes?  @map("attachment_data")
 
   @@map("messages")
+}
+
+model ChatState {
+  tenantId String    @map("tenant_id") @db.Uuid
+  userId   String    @map("user_id") @db.Uuid
+  chat     String
+  seenAt   DateTime? @map("seen_at") @db.Timestamptz(3)
+  typingAt DateTime? @map("typing_at") @db.Timestamptz(3)
+
+  @@id([tenantId, userId, chat])
+  @@map("chat_states")
+}
+
+model TaskAttachment {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  seq       BigInt   @default(autoincrement())
+  taskId    String   @map("task_id") @db.Uuid
+  name      String
+  type      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+
+  @@map("task_attachments")
 }

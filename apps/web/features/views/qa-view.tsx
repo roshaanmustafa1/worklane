@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/ui/reveal"
 import { useState } from "react"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -168,7 +169,7 @@ export function QaView() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex rounded-lg bg-muted p-1">
+        <div className="flex rounded-full border bg-muted p-1">
           {(["Issues", "Test cases"] as const).map((name) => (
             <Button
               key={name}
@@ -228,9 +229,14 @@ export function QaView() {
           </Select>
         )}
       </div>
-      {editing === "new" && (tab === "Issues" ? issueForm() : testForm())}
+      <Reveal open={editing === "new"}>
+        {tab === "Issues" ? issueForm() : testForm()}
+      </Reveal>
       {tab === "Issues" ? (
-        <Card title="Issues">
+        <Card
+          title="Issues"
+          className="motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in"
+        >
           <ul>
             {issues.map((issue) => {
               const task = data.tasks.find((t) => t.id === issue.task)

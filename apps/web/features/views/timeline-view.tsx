@@ -85,7 +85,7 @@ export function TimelineView() {
         <section
           key={group.project.id}
           aria-label={group.project.name}
-          className="rounded-xl border bg-card px-4 pb-2"
+          className="rounded-2xl border bg-card px-4 pb-2 shadow-panel"
         >
           <h3 className="py-3 text-sm font-semibold">{group.project.name}</h3>
           <ul>

@@ -55,7 +55,7 @@ export function SocialButtons({
             aria-label={"Continue with " + name}
             title={name}
             onClick={() => onChoose(name)}
-            className="grid h-12 cursor-pointer place-items-center rounded-lg border bg-muted/60 transition-colors hover:bg-muted focus-visible:outline-ring"
+            className="grid h-12 cursor-pointer place-items-center rounded-full border bg-muted/60 transition-colors hover:bg-muted focus-visible:outline-ring"
           >
             <svg
               viewBox="0 0 24 24"

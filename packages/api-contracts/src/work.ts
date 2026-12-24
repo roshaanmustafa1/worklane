@@ -9,7 +9,9 @@ export const workspaceRoles = ["owner", "admin", "member", "viewer"] as const
 export type WorkspaceRole = (typeof workspaceRoles)[number]
 
 const id = nonEmptyStringSchema.max(100)
-const stage = z.enum(taskStages)
+/** A default column or one of the project's own lists; the server checks which. */
+const stage = nonEmptyStringSchema.max(40)
+export const projectListSchema = z.strictObject({ name: stage })
 const priority = z.enum(taskPriorities)
 const labels = z
   .array(nonEmptyStringSchema.max(60))
@@ -20,17 +22,20 @@ export const projectInputSchema = z.strictObject({
   name: nonEmptyStringSchema.max(60),
   description: z.string().trim().max(500).default(""),
   accent: z.enum(projectAccents).default("info"),
+  memberIds: z.array(id).max(200).default([]),
 })
 export const projectPatchSchema = z.strictObject({
   name: nonEmptyStringSchema.max(60).optional(),
   description: z.string().trim().max(500).optional(),
   accent: z.enum(projectAccents).optional(),
   archived: z.boolean().optional(),
+  memberIds: z.array(id).max(200).optional(),
 })
 export const taskInputSchema = z.strictObject({
   title: nonEmptyStringSchema.max(120),
   projectId: id,
   assigneeId: id,
+  coAssigneeIds: z.array(id).max(50).default([]),
   due: calendarDaySchema,
   start: calendarDaySchema.optional(),
   stage: stage.default("To do"),
@@ -44,6 +49,7 @@ export const taskPatchSchema = z.strictObject({
   title: nonEmptyStringSchema.max(120).optional(),
   projectId: id.optional(),
   assigneeId: id.optional(),
+  coAssigneeIds: z.array(id).max(50).optional(),
   due: calendarDaySchema.optional(),
   start: calendarDaySchema.optional(),
   stage: stage.optional(),
@@ -74,6 +80,7 @@ export const taskQuerySchema = pageQuerySchema.extend({
   query: z.string().trim().max(120).optional(),
 })
 
+export type ProjectListInput = z.infer<typeof projectListSchema>
 export type ProjectInput = z.infer<typeof projectInputSchema>
 export type ProjectPatch = z.infer<typeof projectPatchSchema>
 export type TaskInput = z.infer<typeof taskInputSchema>
@@ -89,17 +96,21 @@ export type ProjectRecord = {
   description: string
   accent: (typeof projectAccents)[number]
   archived: boolean
+  memberIds: string[]
+  /** Its own board columns, after the default ones. */
+  lists: string[]
 }
 export type TaskRecord = {
   id: string
   workspaceId: string
   projectId: string
   assigneeId: string
+  coAssigneeIds: string[]
   title: string
   description: string
   start: string
   due: string
-  stage: (typeof taskStages)[number]
+  stage: string
   priority: (typeof taskPriorities)[number]
   labels: string[]
   version: number
@@ -159,17 +170,59 @@ export type ActivityRecord = {
 /** Activity by someone else, with the caller's own read state. */
 export type NotificationRecord = ActivityRecord & { read: boolean }
 
+export const ATTACHMENT_BYTES = 2 * 1024 * 1024
+export const attachmentSchema = z.strictObject({
+  name: nonEmptyStringSchema.max(200),
+  /** The file, base64. The server decides its type. */
+  data: z
+    .base64()
+    .min(4)
+    .max(Math.ceil(ATTACHMENT_BYTES / 3) * 4),
+})
+
 /** Neither: the whole team. `to`: a private message. `projectId`: its channel. */
 export const messageInputSchema = z
   .strictObject({
     to: id.optional(),
     projectId: id.optional(),
-    text: nonEmptyStringSchema.max(4000),
+    text: z.string().trim().max(4000).default(""),
+    attachment: attachmentSchema.optional(),
   })
   .refine((m) => !(m.to && m.projectId), "Choose a person or a project.")
+  .refine((m) => m.text || m.attachment, "Write a message or attach a file.")
 export const messageQuerySchema = z
   .strictObject({ with: id.optional(), project: id.optional() })
   .refine((q) => !(q.with && q.project), "Choose a person or a project.")
+/** A heartbeat; with a chat open, also how far it is read and typing. */
+export const chatStatusSchema = z.strictObject({
+  chat: z
+    .strictObject({ to: id.optional(), projectId: id.optional() })
+    .refine((c) => !(c.to && c.projectId), "Choose a person or a project.")
+    .optional(),
+  typing: z.boolean().default(false),
+  /** The time of the newest message on screen. */
+  readAt: z.iso.datetime().optional(),
+})
+export type ChatStatusInput = z.infer<typeof chatStatusSchema>
+export type ChatStatus = {
+  /** Members who have ever been active, by id. */
+  presence: Record<string, { online: boolean; lastActiveAt: string }>
+  /** Who else is typing in the open chat. */
+  typing: string[]
+  /** How far the other person has read a private chat. */
+  readAt: string | null
+}
+export type AttachmentInput = z.infer<typeof attachmentSchema>
+/** A file kept with a task; its bytes are fetched separately. */
+export type TaskAttachmentRecord = {
+  id: string
+  workspaceId: string
+  taskId: string
+  name: string
+  type: string
+  size: number
+  createdAt: string
+}
 export type MessageInput = z.infer<typeof messageInputSchema>
 export type MessageQuery = z.infer<typeof messageQuerySchema>
 export type MessageRecord = {
@@ -180,4 +233,6 @@ export type MessageRecord = {
   projectId: string | null
   text: string
   createdAt: string
+  /** Its bytes are fetched separately. */
+  attachment: { name: string; type: string; size: number } | null
 }

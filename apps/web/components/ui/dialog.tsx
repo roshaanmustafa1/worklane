@@ -26,10 +26,10 @@ export function DialogContent({
 }) {
   return (
     <Primitive.Portal>
-      <Primitive.Backdrop className="fixed inset-0 z-40 bg-scrim/60 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity" />
+      <Primitive.Backdrop className="fixed inset-0 z-40 bg-scrim/60 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-400" />
       <Primitive.Popup
         className={cn(
-          "fixed inset-x-4 top-1/2 z-50 mx-auto max-h-5/6 max-w-md -translate-y-1/2 overflow-auto rounded-xl border bg-popover p-6 text-popover-foreground shadow-sm data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity",
+          "fixed inset-x-4 top-1/2 z-50 mx-auto max-h-5/6 max-w-md -translate-y-1/2 overflow-auto rounded-3xl border bg-popover p-6 text-popover-foreground shadow-2xl data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-safe:transition-[opacity,scale] motion-safe:duration-400 motion-safe:ease-out",
           bare &&
             "top-[12vh] max-w-xl translate-y-0 overflow-hidden rounded-2xl p-0 shadow-raised",
           className

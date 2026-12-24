@@ -96,3 +96,23 @@ Category 11: development seed, and backup/restore scripts fixed and drilled loca
 ## Unreleased — Messaging
 
 - Added a whole-team chat and private one-to-one messages, with sidebar entries, a messages table with row-level security, and API tests.
+
+## Unreleased — Navigation simplification
+
+- Removed the sidebar panel; projects are now chosen from a header picker (a single project shows its name).
+- Moved the team member avatars next to the board Filter button.
+- Hid the Table and List task views for now.
+- Projects now have their own team members, added from the project form or the team list in the board.
+- Simpler Trello-style board cards, a title-only Add card box at the top of each column, and new cards appear first.
+- The Add card box assigns people with @ and adds details with /. Cards show priority and start date, and a task can have several assignees. Labels are no longer shown.
+- Replaced the Messages page with a corner messaging dock: conversation list, New message picker and a floating chat window.
+- Messages can carry a photo, GIF or file up to 2 MB. Conversations can be marked unread, starred, muted, archived or deleted from your own view.
+- Chat shows who is online or when they were last active, whether a private message was seen, and an animation while someone is typing.
+- One rounded, soft style across the app: pill buttons, fields and segmented tabs, larger panel corners and softer menus and dialogs.
+- Tasks can keep images and documents up to 2 MB, added from the new card box or the task page. The header project menu has a button for a new project.
+
+## Unreleased — Board lists and interface refresh
+
+- Each project can add its own board lists (needs migration 20261224000300_project_lists).
+- Added the messaging dock, task files, shared assignees and a full task edit form.
+- New blue light theme, pill tabs, smoother transitions and wider board layouts.

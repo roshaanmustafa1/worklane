@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/ui/reveal"
 import { useState } from "react"
 import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -113,7 +114,9 @@ export function ProjectsView() {
           New project
         </Button>
       )}
-      {editing === "" && <ProjectForm close={close} />}
+      <Reveal open={editing === ""}>
+        <ProjectForm close={close} />
+      </Reveal>
       {groups.map(([title, projects], index) =>
         index && !projects.length ? null : (
           <Card key={title} title={title}>

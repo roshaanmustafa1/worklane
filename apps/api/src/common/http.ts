@@ -127,3 +127,22 @@ export function requestContext(
   )
   next()
 }
+
+const BODY_LIMIT = 256 * 1024
+
+/** Every body stays small except the two that may carry a file. */
+export function limitBody(
+  request: ApiRequest & { method?: string; url?: string },
+  response: ServerResponse,
+  next: () => void
+): void {
+  const message =
+    request.method === "POST" &&
+    /^\/api\/v1\/workspaces\/[^/]+\/(messages|tasks\/[^/]+\/attachments)\/?(\?|$)/.test(
+      request.url ?? ""
+    )
+  const length = Number(request.headers["content-length"] ?? 0)
+  if (message || length <= BODY_LIMIT) return next()
+  response.statusCode = 413
+  response.end()
+}

@@ -1,4 +1,9 @@
-import { localDay, priorities, type Task } from "../dashboard/model"
+import {
+  assigneesOf,
+  localDay,
+  priorities,
+  type Task,
+} from "../dashboard/model"
 
 export const defaults = {
   query: "",
@@ -17,7 +22,7 @@ export function filterTasks(tasks: Task[], f: Filters, keep?: string) {
   const today = localDay()
   const matches = (t: Task) =>
     (!f.project || t.project === f.project) &&
-    (!f.owner || t.owner === f.owner) &&
+    (!f.owner || assigneesOf(t).includes(f.owner)) &&
     (!f.priority || t.priority === f.priority) &&
     (!f.stage || t.stage === f.stage) &&
     (!f.label || t.labels.includes(f.label)) &&

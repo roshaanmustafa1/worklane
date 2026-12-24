@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/ui/reveal"
 import { useState } from "react"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -108,7 +109,7 @@ export function DocumentsView() {
           ))}
         </Select>
       </div>
-      {editing === "new" && form()}
+      <Reveal open={editing === "new"}>{form()}</Reveal>
       {current &&
         (editing === current.id ? (
           form(current)

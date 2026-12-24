@@ -1,39 +1,40 @@
 import { Dialog } from "@base-ui/react/dialog"
 import { X } from "lucide-react"
 import { useState, type ReactNode } from "react"
-import { Sidebar } from "./sidebar"
+import { cn } from "@/lib/utils"
+import { useWorkspace, isWide } from "../context"
+import { MessagingDock } from "../../messages/messaging-dock"
 import { Rail } from "./rail"
 import { Header } from "./header"
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobile, setMobile] = useState(false)
   const close = () => setMobile(false)
+  const { view } = useWorkspace()
+  // These pages run edge to edge, in line with the header above them.
+  const board = isWide(view)
+  const tasks =
+    typeof view === "object" || view === "Kanban board" || view === "Task list"
   return (
     <div className="flex min-h-svh gap-[5px] p-[5px]">
-      <aside className="sticky top-[5px] hidden h-[calc(100svh-10px)] shrink-0 gap-[5px] lg:flex">
+      <aside className="sticky top-[5px] hidden h-[calc(100svh-10px)] shrink-0 lg:flex">
         <Rail close={close} />
-        <div className="w-56 overflow-y-auto rounded-xl border bg-navigation shadow-panel">
-          <Sidebar close={close} />
-        </div>
       </aside>
       <Dialog.Root open={mobile} onOpenChange={setMobile}>
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-30 bg-scrim/60" />
+          <Dialog.Backdrop className="fixed inset-0 z-30 bg-scrim/60 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-400" />
           <Dialog.Popup
             id="mobile-navigation"
-            className="fixed inset-y-0 start-0 z-40 flex w-80 max-w-full bg-navigation"
+            className="fixed inset-y-0 start-0 z-40 flex max-w-full bg-navigation data-ending-style:-translate-x-full data-starting-style:-translate-x-full motion-safe:transition-[translate] motion-safe:duration-400 motion-safe:ease-out"
           >
             <Dialog.Title className="sr-only">Navigation</Dialog.Title>
             <Rail close={close} />
-            <div className="relative min-w-0 flex-1 overflow-y-auto">
-              <Dialog.Close
-                aria-label="Close navigation"
-                className="absolute end-3 top-3.5 cursor-pointer p-1 text-navigation-foreground"
-              >
-                <X className="size-5" />
-              </Dialog.Close>
-              <Sidebar close={close} />
-            </div>
+            <Dialog.Close
+              aria-label="Close navigation"
+              className="m-2 cursor-pointer self-start p-1 text-navigation-foreground"
+            >
+              <X className="size-5" />
+            </Dialog.Close>
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
@@ -42,11 +43,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto max-w-screen-2xl space-y-5 p-4 outline-none sm:p-6"
+          className={cn(
+            // Room below for the messaging bar, so it covers nothing.
+            "space-y-5 pb-16 outline-none",
+            board
+              ? "px-4 pt-4"
+              : "mx-auto max-w-screen-2xl px-4 pt-4 sm:px-6 sm:pt-6",
+            // The task board fills the screen itself: 20px with the outer 5px.
+            tasks && "pb-[15px]"
+          )}
         >
           {children}
         </main>
       </div>
+      <MessagingDock />
     </div>
   )
 }

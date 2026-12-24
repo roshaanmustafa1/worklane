@@ -64,7 +64,7 @@ export function RecordForm({
         if (e.key === "Escape" && !pending) cancel?.()
       }}
       className={cn(
-        "grid gap-3 rounded-xl border bg-card p-4 text-sm font-medium sm:grid-cols-2",
+        "grid gap-3 rounded-2xl border bg-card p-4 text-sm font-medium shadow-panel motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in sm:grid-cols-2",
         className
       )}
     >

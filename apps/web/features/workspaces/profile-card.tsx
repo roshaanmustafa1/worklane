@@ -118,7 +118,7 @@ export function ProfileCard() {
           </div>
           {connected && (
             <div className="flex flex-wrap gap-2">
-              <label className="relative inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border px-3 font-medium hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:opacity-50">
+              <label className="relative inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border px-3 font-medium hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:opacity-50">
                 <Camera className="size-4" aria-hidden />
                 {viewer.image ? "Change photo" : "Upload photo"}
                 <input

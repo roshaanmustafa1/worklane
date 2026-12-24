@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/ui/reveal"
 import { useState } from "react"
 import { ArrowDown, ArrowUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -10,6 +11,7 @@ import {
   localDay,
   priorities,
   stages,
+  stagesOf,
   type BulkFields,
   type Task,
 } from "../dashboard/model"
@@ -66,8 +68,10 @@ export function TaskTable({ project }: { project?: string | undefined }) {
     return task.labels.join(", ")
   }
   function compare(a: Task, b: Task) {
-    if (sort.column === "Status")
-      return stages.indexOf(a.stage) - stages.indexOf(b.stage)
+    if (sort.column === "Status") {
+      const order = stagesOf(...data.projects)
+      return order.indexOf(a.stage) - order.indexOf(b.stage)
+    }
     if (sort.column === "Priority")
       return priorities.indexOf(a.priority) - priorities.indexOf(b.priority)
     return cell(a, sort.column).localeCompare(cell(b, sort.column))
@@ -110,7 +114,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
         fixedProject={Boolean(project)}
       />
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <div className="flex rounded-lg bg-muted p-1">
+        <div className="flex rounded-full border bg-muted p-1">
           {[false, true].map((compact) => (
             <Button
               key={String(compact)}
@@ -176,11 +180,11 @@ export function TaskTable({ project }: { project?: string | undefined }) {
           {sort.descending ? <ArrowDown /> : <ArrowUp />}
         </Button>
       </div>
-      {chosen.length > 0 && (
+      <Reveal open={chosen.length > 0}>
         <div
           role="group"
           aria-label="Bulk actions"
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-ring bg-card p-3 text-sm"
+          className="flex flex-wrap items-center gap-2 rounded-2xl border border-ring bg-card p-3 text-sm"
         >
           <span className="font-medium">{chosen.length} selected</span>
           <Select
@@ -230,7 +234,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
             Clear selection
           </Button>
         </div>
-      )}
+      </Reveal>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -246,7 +250,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
             : "No tasks yet. Add one to get started."}
         </Empty>
       ) : view.compact ? (
-        <ul className="divide-y rounded-xl border bg-card">
+        <ul className="divide-y rounded-2xl border bg-card shadow-panel">
           {rows.map((task) => (
             <li key={task.id} className="flex items-start gap-3 p-3 text-sm">
               <input
@@ -284,7 +288,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
         </ul>
       ) : (
         <div
-          className="overflow-x-auto rounded-xl border bg-card"
+          className="overflow-x-auto rounded-2xl border bg-card shadow-panel"
           role="region"
           aria-label="Task table"
           tabIndex={0}

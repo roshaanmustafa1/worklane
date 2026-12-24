@@ -12,8 +12,8 @@ import { roleName } from "../modules"
 import { Avatar, tones } from "../shared"
 
 const item =
-  "group/item flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent"
-const tile = "grid size-8 shrink-0 place-items-center rounded-lg"
+  "group/item flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent"
+const tile = "grid size-8 shrink-0 place-items-center rounded-xl"
 
 function Group({ title, children }: { title: string; children: ReactNode[] }) {
   if (!children.length) return null

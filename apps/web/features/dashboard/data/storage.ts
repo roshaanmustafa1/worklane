@@ -2,7 +2,7 @@ import {
   accents,
   localDay,
   priorities,
-  stages,
+  stagesOf,
   widgets,
   type Activity,
   type Dashboard,
@@ -53,6 +53,12 @@ function normalizeProjects(saved: unknown, fallback: Project[]): Project[] {
         description: text(item.description),
         accent: accents.find((a) => a === item.accent) ?? "info",
         archived: item.archived === true,
+        ...(Array.isArray(item.members) && {
+          members: item.members.filter((m) => typeof m === "string"),
+        }),
+        ...(Array.isArray(item.lists) && {
+          lists: item.lists.filter((l): l is string => typeof l === "string"),
+        }),
       },
     ]
   })
@@ -73,7 +79,8 @@ function normalizeTask(
   const id = text(saved.id)
   if (!id) return null
   const title = text(saved.title).trim() || "Untitled task"
-  const stage = stages.find((s) => s === saved.stage)
+  const owning = demo.projects.find((p) => p.id === saved.project)
+  const stage = stagesOf(owning).find((s) => s === saved.stage)
   const done = stage ? stage === "Done" : saved.done === true
   const defaults = boardDefaults(done, title, index)
   const savedDue = text(saved.due)
@@ -87,6 +94,11 @@ function normalizeTask(
       demo.projects[0]?.id ??
       RECOVERED.id,
     owner: demo.members.find((m) => m.id === saved.owner)?.id ?? demo.viewer.id,
+    ...(Array.isArray(saved.helpers) && {
+      helpers: saved.helpers.filter((id): id is string =>
+        demo.members.some((m) => m.id === id)
+      ),
+    }),
     due,
     start: isDay(start) && start <= due ? start : due,
     stage: stage ?? defaults.stage,
@@ -102,6 +114,16 @@ function normalizeTask(
         id: text(item.id),
         title: text(item.title),
         done: item.done === true,
+      })),
+    attachments: records(saved.attachments)
+      .filter((item) => text(item.id) && text(item.name))
+      .map((item) => ({
+        id: text(item.id),
+        name: text(item.name),
+        type: text(item.type),
+        size: Number(item.size) || 0,
+        // Only inline data: a remote address could track who opens it.
+        ...(text(item.url).startsWith("data:") && { url: text(item.url) }),
       })),
     comments: records(saved.comments)
       .filter((item) => text(item.id) && text(item.body))

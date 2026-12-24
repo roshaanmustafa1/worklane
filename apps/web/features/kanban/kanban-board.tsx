@@ -1,25 +1,31 @@
 "use client"
-import { useRef, useState } from "react"
+import { Reveal } from "@/components/ui/reveal"
+import { useRef, useState, useEffect } from "react"
 import { useWorkspace } from "../dashboard/context"
-import { stages } from "../dashboard/model"
+import { stagesOf } from "../dashboard/model"
+import { canManage } from "../dashboard/modules"
 import { BoardColumn, type Editor } from "./board-column"
 import { BoardToolbar } from "./board-toolbar"
 import { BoardDrag, type Move } from "./board-drag"
+import { AddList } from "./add-list"
 import { changeTask } from "../dashboard/data/task-fields"
-import { defaults, filterTasks } from "./filters"
+import { defaults, filterTasks, type Filters } from "./filters"
 
 export function KanbanBoard({
   project,
   archived = false,
   filtering,
+  filters,
+  onFilters,
 }: {
   /** Limits the board to one project. */
   project?: string | undefined
   archived?: boolean | undefined
   filtering: boolean
+  filters: Filters
+  onFilters: (filters: Filters) => void
 }) {
   const { data } = useWorkspace()
-  const [filters, setFilters] = useState(defaults)
   const [editor, setEditor] = useState<Editor>(null)
   const [dirty, setDirty] = useState(false)
   const board = useRef<HTMLDivElement>(null)
@@ -32,16 +38,47 @@ export function KanbanBoard({
     } catch {
       // Saving reports the problem; the board stays as it is.
     }
-    return filterTasks(all, applied, editor?.id)
+    return filterTasks(all, applied)
   }
   const tasks = visible(null)
+  // One project's board shows its lists. The main board shows every active
+  // project's, so no card is left without a column.
+  const boardProjects = data.projects.filter((p) =>
+    applied.project ? p.id === applied.project : !p.archived
+  )
+  const stages = stagesOf(...boardProjects)
+  const adds = canManage(data.viewer.role) && !archived
   // Applied filters stay on screen, so cards are never hidden without a reason.
+  // The member is not one of them: the team avatars show who is selected.
   const filtered = Object.entries(defaults).some(
-    ([name, value]) => filters[name as keyof typeof defaults] !== value
+    ([name, value]) =>
+      name !== "owner" && filters[name as keyof typeof defaults] !== value
   )
   const manual = filters.sort === "Manual"
+  // The board reaches the bottom of the screen, 20px short of its edge. What
+  // is above it changes with the filters and the window, so it is measured.
+  useEffect(() => {
+    const element = board.current
+    const page = element?.closest("main")
+    if (!element || !page) return
+    function fit() {
+      if (!element) return
+      // offsetTop, unlike the box on screen, ignores entry animations.
+      let top = 0
+      for (
+        let node: HTMLElement | null = element;
+        node;
+        node = node.offsetParent as HTMLElement | null
+      )
+        top += node.offsetTop
+      element.style.height = "calc(100svh - " + (top + 20) + "px)"
+    }
+    const watcher = new ResizeObserver(fit)
+    watcher.observe(page)
+    return () => watcher.disconnect()
+  }, [])
   function openEditor(next: Editor) {
-    if (editor?.id === next?.id && editor?.stage === next?.stage) return
+    if (editor?.stage === next?.stage) return
     if (dirty && !window.confirm("Discard the unsaved card changes?")) return
     setDirty(false)
     setEditor(next)
@@ -49,12 +86,9 @@ export function KanbanBoard({
   function closeEditor() {
     if (!editor) return
     const add = "add-" + editor.stage
-    const target = editor.id ? "edit-" + editor.id : add
     setDirty(false)
     setEditor(null)
-    requestAnimationFrame(() =>
-      (document.getElementById(target) ?? document.getElementById(add))?.focus()
-    )
+    requestAnimationFrame(() => document.getElementById(add)?.focus())
   }
   return (
     <>
@@ -62,13 +96,13 @@ export function KanbanBoard({
       <p role="status" className="sr-only">
         {tasks.length} {tasks.length === 1 ? "card" : "cards"} shown
       </p>
-      {(filtering || filtered) && (
+      <Reveal open={filtering || filtered}>
         <BoardToolbar
           filters={filters}
-          onChange={setFilters}
+          onChange={onFilters}
           fixedProject={Boolean(project)}
         />
-      )}
+      </Reveal>
       {!manual && (
         <p className="text-xs text-muted-foreground">
           Cards are sorted by {filters.sort.toLowerCase()}. Select Manual to
@@ -80,7 +114,21 @@ export function KanbanBoard({
           <div
             ref={board}
             // relative keeps absolutely positioned labels inside the scroller.
-            className="relative grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-4"
+            // No margin below: the parent spaces its children, and the drag
+            // library renders hidden ones after the board.
+            className="board-scroll relative !mb-0 grid min-h-80 grid-flow-col grid-rows-[minmax(0,1fr)] gap-3 overflow-x-auto pb-2.5"
+            // Each list is a quarter of the board, so the four default ones
+            // fill it. Further lists keep that width and scroll sideways.
+            style={{
+              gridTemplateColumns:
+                "repeat(" +
+                stages.length +
+                // Less the gaps between four lists, and the add button.
+                ", max(17rem, calc((100% - " +
+                (adds ? "12rem" : "2.25rem") +
+                ") / 4)))" +
+                (adds ? " auto" : ""),
+            }}
             role="region"
             aria-label="Task board"
             tabIndex={0}
@@ -90,15 +138,23 @@ export function KanbanBoard({
                 key={stage}
                 stage={stage}
                 tasks={visible(preview).filter((t) => t.stage === stage)}
-                project={applied.project}
+                // A new card in a project's own list starts in that project.
+                project={
+                  applied.project ||
+                  (boardProjects.find((p) => p.lists?.includes(stage))?.id ??
+                    "")
+                }
+                owner={applied.owner}
                 archived={archived}
                 manual={manual}
                 editor={editor}
                 setEditor={openEditor}
                 closeEditor={closeEditor}
                 onDirty={() => setDirty(true)}
+                onSaved={() => setDirty(false)}
               />
             ))}
+            {adds && <AddList project={applied.project} />}
           </div>
         )}
       </BoardDrag>

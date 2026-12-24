@@ -120,7 +120,8 @@ function Workspace({
 }) {
   const [data, setData] = useState<Dashboard>()
   const [error, setError] = useState(false)
-  const [chat, setChat] = useState<Chat>(null)
+  const [chat, setChat] = useState<Chat | "new">()
+  const [dock, setDock] = useState(false)
   const params = useSearchParams()
   const panel = panelFromParams(params)
   const project = data?.projects.find((p) => p.id === params.get("project"))
@@ -134,13 +135,11 @@ function Workspace({
     "Time",
     "Reports",
     "QA",
-    "My tasks",
     "Team",
     "Activity",
     "Deadlines",
     "Projects",
     "Settings",
-    "Messages",
   ] as const
   const view: View = project
     ? { project: project.id }
@@ -171,11 +170,12 @@ function Workspace({
   const viewName = typeof view === "string" ? view : (project?.name ?? "")
   const workspaceName = data?.workspace.name
   const panelId = typeof panel === "string" ? panel : panel?.id
+  const editing = typeof panel === "object" && Boolean(panel?.edit)
   useEffect(() => {
     if (workspaceName) canonicalize(id, view, panel)
     // view and panel are rebuilt each render; their names identify them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, workspaceName, viewName, panelId, params])
+  }, [id, workspaceName, viewName, panelId, editing, params])
   useEffect(() => {
     if (!workspaceName) return
     document.title = viewName + " · " + workspaceName + " | Worklane"
@@ -185,7 +185,8 @@ function Workspace({
     if (!changed) return
     // Runs after a closing dialog or drawer has restored its own focus.
     const timer = setTimeout(
-      () => document.getElementById("main-content")?.focus(),
+      () =>
+        document.getElementById("main-content")?.focus({ preventScroll: true }),
       100
     )
     return () => clearTimeout(timer)
@@ -308,10 +309,9 @@ function Workspace({
         panel,
         open: showPanel,
         chat,
-        openChat: (next) => {
-          setChat(next)
-          showView(id, "Messages")
-        },
+        openChat: setChat,
+        dock,
+        setDock,
       }}
     >
       <p role="status" className="sr-only">

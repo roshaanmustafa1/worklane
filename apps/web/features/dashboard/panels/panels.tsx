@@ -1,8 +1,9 @@
 import dynamic from "next/dynamic"
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { connected } from "../../api/client"
-import { useWorkspace } from "../context"
+import { useWorkspace, type Panel } from "../context"
 import { roleName } from "../modules"
 import { notificationsFor } from "../notifications"
 import { ActivityList } from "../widgets/activity"
@@ -15,20 +16,47 @@ const TaskDetail = dynamic(
   () => import("../../tasks/task-detail").then((module) => module.TaskDetail),
   {
     loading: () => (
-      <p role="status" className="text-sm text-muted-foreground">
+      <p
+        role="status"
+        className="text-sm text-muted-foreground motion-safe:animate-in motion-safe:delay-300 motion-safe:fill-mode-both motion-safe:fade-in"
+      >
         Loading task details…
       </p>
     ),
   }
 )
 
+const panelKey = (panel: Panel) =>
+  typeof panel === "string"
+    ? panel
+    : panel && panel.id + (panel.edit ? ":edit" : "")
+
 export function Panels() {
-  const { data, panel, open, save, navigate } = useWorkspace()
-  if (!panel) return null
+  const { panel, open } = useWorkspace()
+  // Kept after closing, so the dialog still has content while it fades out.
+  const [last, setLast] = useState(panel)
+  if (panel && panelKey(panel) !== panelKey(last)) setLast(panel)
+  const shown = panel ?? last
+  return (
+    // Stays mounted while closed: a dialog that mounts open does not animate.
+    <Dialog
+      open={Boolean(panel)}
+      onOpenChange={(next) => {
+        if (!next) open(null)
+      }}
+    >
+      {shown && <PanelContent key={panelKey(shown)} panel={shown} />}
+    </Dialog>
+  )
+}
+
+function PanelContent({ panel }: { panel: NonNullable<Panel> }) {
+  const { data, save, navigate } = useWorkspace()
   const task =
     typeof panel === "object"
       ? data.tasks.find((entry) => entry.id === panel.id)
       : null
+  const editing = typeof panel === "object" && Boolean(panel.edit)
   const headings = {
     search: ["Search workspace", data.workspace.name],
     profile: [
@@ -51,52 +79,49 @@ export function Panels() {
     typeof panel === "string"
       ? headings[panel]
       : [
-          task?.title ?? "Task unavailable",
+          task ? (editing ? "Edit task" : task.title) : "Task unavailable",
           data.projects.find((p) => p.id === task?.project)?.name ??
             "This task may have been removed.",
         ]
   return (
-    <Dialog
-      key={typeof panel === "string" ? panel : panel.id}
-      open
-      onOpenChange={(next) => {
-        if (!next) open(null)
-      }}
+    <DialogContent
+      title={title}
+      description={description}
+      bare={panel === "search" || panel === "profile"}
+      className={
+        panel === "profile"
+          ? "max-w-sm"
+          : task
+            ? // Held by its top edge, so late content grows downwards only.
+              "top-[6vh] max-h-[88vh] max-w-5xl translate-y-0"
+            : undefined
+      }
     >
-      <DialogContent
-        title={title}
-        description={description}
-        bare={panel === "search" || panel === "profile"}
-        className={
-          panel === "profile" ? "max-w-sm" : task ? "max-w-5xl" : undefined
-        }
-      >
-        {panel === "search" && <Search />}
-        {panel === "profile" && <Profile />}
-        {panel === "notifications" && (
-          <>
-            <ActivityList notifications />
-            <Button
-              variant="outline"
-              className="mt-3"
-              disabled={notificationsFor(data).every((a) => a.read)}
-              onClick={() => save({ type: "read" })}
-            >
-              Mark all as read
-            </Button>
-            <Button
-              variant="link"
-              className="mt-3"
-              onClick={() => navigate("Notifications")}
-            >
-              View all
-            </Button>
-          </>
-        )}
-        {panel === "customize" && <Customize />}
-        {panel === "add" && <AddTask />}
-        {task && <TaskDetail taskId={task.id} />}
-      </DialogContent>
-    </Dialog>
+      {panel === "search" && <Search />}
+      {panel === "profile" && <Profile />}
+      {panel === "notifications" && (
+        <>
+          <ActivityList notifications />
+          <Button
+            variant="outline"
+            className="mt-3"
+            disabled={notificationsFor(data).every((a) => a.read)}
+            onClick={() => save({ type: "read" })}
+          >
+            Mark all as read
+          </Button>
+          <Button
+            variant="link"
+            className="mt-3"
+            onClick={() => navigate("Notifications")}
+          >
+            View all
+          </Button>
+        </>
+      )}
+      {panel === "customize" && <Customize />}
+      {panel === "add" && <AddTask />}
+      {task && <TaskDetail taskId={task.id} editing={editing} />}
+    </DialogContent>
   )
 }

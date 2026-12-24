@@ -6,12 +6,12 @@ import { cn } from "@/lib/utils"
 import { PreviewSection } from "./preview-section"
 
 const swatches = [
-  ["Pine", "--pine", "bg-pine text-mint"],
-  ["Spruce", "--spruce", "bg-spruce text-mint"],
-  ["Forest", "--forest", "bg-forest text-mint"],
-  ["Sage", "--sage", "bg-sage text-pine"],
-  ["Mist", "--mist", "bg-mist text-pine"],
-  ["Canvas", "--canvas", "bg-canvas text-foreground"],
+  ["Navy", "--navy", "bg-navy text-ice"],
+  ["Royal blue", "--royal", "bg-royal text-ice"],
+  ["Soft blue", "--soft-blue", "bg-soft-blue text-white"],
+  ["Ice", "--ice", "bg-ice text-navy"],
+  ["Background", "--canvas", "bg-canvas text-foreground"],
+  ["Columns", "--column", "bg-column text-foreground"],
 ] as const
 
 export function ColorPalette() {

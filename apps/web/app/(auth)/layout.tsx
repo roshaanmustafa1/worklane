@@ -4,14 +4,14 @@ import { ThemeSwitcher } from "@/components/theme-switcher"
 import Grainient from "@/components/react-bits/grainient"
 import { connected } from "@/features/api/client"
 
-const colors = ["#414141", "#03220f", "#001507", "#002b0f", "#013f17"]
+const colors = ["#414141", "#0f1d3a", "#081026", "#16294d", "#213a68"]
 const points = ["Boards and timelines", "Time tracking", "Documents", "QA"]
-const art = "/auth/forest-timeline-transparent"
+const art = "/auth/blue-timeline-transparent"
 
 function Brand() {
   return (
     <span className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
-      <span className="grid size-9 place-items-center rounded-xl bg-emerald-500 text-emerald-950">
+      <span className="grid size-9 place-items-center rounded-xl bg-soft-blue text-white">
         <SquareKanban className="size-5" aria-hidden />
       </span>
       Worklane
@@ -32,7 +32,7 @@ export default function AuthLayout({
           {/* The gradient underneath shows where WebGL2 is unavailable. */}
           <div
             aria-hidden
-            className="absolute inset-0 bg-linear-to-br from-[#03220f] to-[#013f17]"
+            className="absolute inset-0 bg-linear-to-br from-[#0f1d3a] to-[#213a68]"
           >
             <Grainient
               colors={colors}
@@ -62,7 +62,7 @@ export default function AuthLayout({
             />
           </picture>
           <div className="relative mt-auto max-w-md space-y-4">
-            <p className="text-sm font-medium text-emerald-300">
+            <p className="text-sm font-medium text-blue-300">
               Project and team collaboration
             </p>
             <p className="text-3xl leading-tight font-semibold tracking-tight xl:text-4xl">

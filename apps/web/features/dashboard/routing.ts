@@ -17,8 +17,12 @@ function url(edit: (params: URLSearchParams) => void) {
 function setPanel(params: URLSearchParams, panel: Panel) {
   params.delete("task")
   params.delete("panel")
+  params.delete("edit")
   if (typeof panel === "string") params.set("panel", panel)
-  else if (panel) params.set("task", panel.id)
+  else if (panel) {
+    params.set("task", panel.id)
+    if (panel.edit) params.set("edit", "1")
+  }
 }
 function viewUrl(workspace: string, view: View, panel: Panel) {
   return url((params) => {
@@ -50,7 +54,7 @@ export function panelFromParams(params: {
   get: (name: string) => string | null
 }): Panel {
   const task = params.get("task")
-  if (task) return { id: task }
+  if (task) return { id: task, edit: params.get("edit") === "1" }
   return panels.find((name) => name === params.get("panel")) ?? null
 }
 

@@ -18,7 +18,8 @@ import {
 import { createPortal } from "react-dom"
 import { DoneSpark, type ClickSparkHandle } from "@/components/ui/done-spark"
 import { useWorkspace } from "../dashboard/context"
-import { stages, type Change, type Task } from "../dashboard/model"
+import { stagesOf, type Change, type Task } from "../dashboard/model"
+import { TaskCard } from "./task-card"
 import { useFlip } from "./use-flip"
 
 export type Move = Extract<Change, { type: "move" }>
@@ -50,7 +51,7 @@ function columnAt(x: number, y: number) {
     .elementsFromPoint(x, y)
     .map((element) => element.closest<HTMLElement>("[data-stage]"))
     .find(Boolean)?.dataset.stage
-  return stages.find((stage) => stage === name)
+  return name
 }
 
 /** Glides the dropped card from where it was released into its slot. */
@@ -64,7 +65,7 @@ function settle(id: string, from: { left: number; top: number }) {
     const to = card.getBoundingClientRect()
     const offset = `translate(${from.left - to.left}px, ${from.top - to.top}px)`
     card.animate([{ transform: offset }, { transform: "none" }], {
-      duration: 200,
+      duration: 300,
       easing: "cubic-bezier(0.2, 0, 0, 1)",
     })
   })
@@ -111,7 +112,8 @@ export function BoardDrag({
   /** The move that dropping in this column would make. */
   function target(id: string, over: string | number | undefined, y: number) {
     const source = data.tasks.find((t) => t.id === id)
-    const stage = stages.find((s) => s === over)
+    // Cards are droppable too; only a column has a stage for its id.
+    const stage = stagesOf(...data.projects).find((s) => s === over)
     // Sorted boards fix the order, so only a change of column moves a card.
     if (!source || !stage || (!manual && source.stage === stage)) return null
     return manual ? place(id, stage, y) : { type: "move" as const, id, stage }
@@ -180,18 +182,8 @@ export function BoardDrag({
         // so the card itself glides into place instead.
         <DragOverlay dropAnimation={null}>
           {dragging && (
-            <div
-              ref={overlay}
-              className="h-full cursor-grabbing space-y-2 overflow-hidden rounded-xl border border-ring bg-card p-3 text-card-foreground shadow-xl motion-safe:rotate-2"
-            >
-              <p className="text-sm font-semibold wrap-anywhere">
-                {dragging.title}
-              </p>
-              {dragging.description && (
-                <p className="line-clamp-3 text-xs wrap-anywhere text-muted-foreground">
-                  {dragging.description}
-                </p>
-              )}
+            <div ref={overlay} inert>
+              <TaskCard task={dragging} floating />
             </div>
           )}
         </DragOverlay>,

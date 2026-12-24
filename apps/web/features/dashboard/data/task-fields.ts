@@ -1,6 +1,8 @@
 import {
+  assigneesOf,
   priorities,
   stages,
+  stagesOf,
   type Change,
   type CollaborationChange,
   type ProjectChange,
@@ -58,12 +60,17 @@ function makeTask(
     !/^\d{4}-\d{2}-\d{2}$/.test(fields.due) ||
     !isCalendarDay(fields.due) ||
     fields.labels.join(", ").length > 180 ||
-    !stages.includes(fields.stage) ||
+    !stagesOf(data.projects.find((p) => p.id === fields.project)).includes(
+      fields.stage
+    ) ||
     !priorities.includes(fields.priority) ||
     !data.projects.some(
       (p) => p.id === fields.project && (!p.archived || p.id === currentProject)
     ) ||
-    !data.members.some((m) => m.id === fields.owner)
+    !data.members.some((m) => m.id === fields.owner) ||
+    fields.helpers?.some((id) => !data.members.some((m) => m.id === id)) ||
+    (fields.start !== undefined &&
+      (!isCalendarDay(fields.start) || fields.start > fields.due))
   )
     throw new ValidationError(
       !title || title.length > 120
@@ -72,18 +79,28 @@ function makeTask(
           ? "Keep labels under 180 characters."
           : "Check the task details, including the due date."
     )
+  const { checklist, files, start, description, ...rest } = fields
   return {
-    ...fields,
+    ...rest,
+    helpers: assigneesOf(fields).slice(1),
     labels: [
       ...new Set(fields.labels.map((label) => label.trim()).filter(Boolean)),
     ],
     id,
     title,
-    start: fields.due,
+    start: start ?? fields.due,
     done: fields.stage === "Done",
-    description: "",
-    subtasks: [],
+    description: description?.trim() ?? "",
+    subtasks: (checklist ?? []).map((item) => ({
+      id: crypto.randomUUID(),
+      title: item,
+      done: false,
+    })),
     comments: [],
+    attachments: (files ?? []).map((file) => ({
+      ...file,
+      id: crypto.randomUUID(),
+    })),
   }
 }
 
@@ -98,7 +115,11 @@ export function changeTask(data: Dashboard, change: TaskChange) {
     change.type === "edit"
       ? change.fields
       : change.type === "schedule"
-        ? { ...previous, due: change.due }
+        ? {
+            ...previous,
+            start: previous.start < change.due ? previous.start : change.due,
+            due: change.due,
+          }
         : {
             ...previous,
             stage:
@@ -109,7 +130,12 @@ export function changeTask(data: Dashboard, change: TaskChange) {
                   : "Done",
           }
   const made = makeTask(data, previous.id, fields, previous.project)
-  const requested = change.type === "schedule" ? change.start : undefined
+  const requested =
+    change.type === "schedule"
+      ? change.start
+      : change.type === "edit"
+        ? change.fields.start
+        : undefined
   if (
     requested !== undefined &&
     (!isCalendarDay(requested) || requested > made.due)
@@ -120,9 +146,12 @@ export function changeTask(data: Dashboard, change: TaskChange) {
   const task = {
     ...made,
     start: requested ?? (previous.start < made.due ? previous.start : made.due),
-    description: previous.description,
+    description:
+      (change.type === "edit" ? change.fields.description : undefined) ??
+      previous.description,
     subtasks: previous.subtasks,
     comments: previous.comments,
+    attachments: previous.attachments ?? [],
   }
   let tasks = data.tasks.map((t) => (t.id === task.id ? task : t))
   // A card that changes column goes to the end of it, as a drag does.

@@ -16,7 +16,7 @@ export function ProjectForm({
   project?: Project
   close: () => void
 }) {
-  const { save } = useWorkspace()
+  const { data, save } = useWorkspace()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -27,6 +27,7 @@ export function ProjectForm({
       name: String(form.get("name") ?? ""),
       description: String(form.get("description") ?? ""),
       accent: accents.find((a) => a === form.get("accent")) ?? "info",
+      members: form.getAll("members").map(String),
     }
     setPending(true)
     setError("")
@@ -48,7 +49,7 @@ export function ProjectForm({
         if (event.key === "Escape" && !pending) close()
       }}
       aria-label={project ? "Edit " + project.name : "New project"}
-      className="grid gap-3 rounded-xl border border-ring bg-card p-4 text-sm font-medium"
+      className="grid gap-3 rounded-2xl border border-ring bg-card p-4 text-sm font-medium shadow-panel motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in"
     >
       <label className="grid gap-1.5">
         Project name
@@ -78,6 +79,24 @@ export function ProjectForm({
           ))}
         </Select>
       </label>
+      <fieldset className="grid gap-1.5">
+        <legend className="mb-1.5">Team members</legend>
+        {data.members.map((member) => (
+          <label
+            key={member.id}
+            className="flex items-center gap-2 font-normal"
+          >
+            <input
+              type="checkbox"
+              name="members"
+              value={member.id}
+              defaultChecked={project?.members?.includes(member.id)}
+              className="size-4 accent-primary"
+            />
+            {member.name}
+          </label>
+        ))}
+      </fieldset>
       {error && (
         <p role="alert" className="text-destructive">
           {error}

@@ -5,7 +5,13 @@ import { Input } from "@/components/ui/input"
 import type { Task } from "../dashboard/model"
 import { useTaskAction } from "./use-task-action"
 
-export function TaskChecklist({ task }: { task: Task }) {
+export function TaskChecklist({
+  task,
+  readOnly = false,
+}: {
+  task: Task
+  readOnly?: boolean
+}) {
   const [title, setTitle] = useState("")
   const { commit, pending, error } = useTaskAction()
   const completed = task.subtasks.filter((item) => item.done).length
@@ -20,7 +26,7 @@ export function TaskChecklist({ task }: { task: Task }) {
         </span>
       </div>
       {task.subtasks.length > 0 ? (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-2xl border">
           {task.subtasks.map((item) => (
             <li key={item.id} className="flex items-center gap-3 px-3 py-2">
               <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm">
@@ -28,7 +34,7 @@ export function TaskChecklist({ task }: { task: Task }) {
                   type="checkbox"
                   className="size-4 shrink-0 accent-primary"
                   checked={item.done}
-                  disabled={pending}
+                  disabled={pending || readOnly}
                   onChange={() =>
                     commit({
                       type: "toggle-subtask",
@@ -47,60 +53,64 @@ export function TaskChecklist({ task }: { task: Task }) {
                   {item.title}
                 </span>
               </label>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={"Remove " + item.title}
-                disabled={pending}
-                onClick={() =>
-                  commit({
-                    type: "remove-subtask",
-                    id: task.id,
-                    subtask: item.id,
-                  })
-                }
-              >
-                <Trash2 aria-hidden />
-              </Button>
+              {!readOnly && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={"Remove " + item.title}
+                  disabled={pending}
+                  onClick={() =>
+                    commit({
+                      type: "remove-subtask",
+                      id: task.id,
+                      subtask: item.id,
+                    })
+                  }
+                >
+                  <Trash2 aria-hidden />
+                </Button>
+              )}
             </li>
           ))}
         </ul>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Break this task into smaller steps.
+          {readOnly ? "No checklist." : "Break this task into smaller steps."}
         </p>
       )}
-      <form
-        className="flex items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault()
-          commit({ type: "add-subtask", id: task.id, title }, () =>
-            setTitle("")
-          )
-        }}
-      >
-        <label className="grid min-w-0 flex-1 gap-1.5 text-xs font-medium">
-          New checklist item
-          <Input
-            value={title}
-            required
-            maxLength={120}
-            disabled={pending}
-            placeholder="What needs to be done?"
-            onChange={(event) => setTitle(event.target.value)}
-            aria-describedby={error ? "checklist-error" : undefined}
-          />
-        </label>
-        <Button
-          type="submit"
-          variant="outline"
-          disabled={pending || !title.trim()}
-          aria-label="Add checklist item"
+      {!readOnly && (
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault()
+            commit({ type: "add-subtask", id: task.id, title }, () =>
+              setTitle("")
+            )
+          }}
         >
-          <Plus aria-hidden />
-          Add
-        </Button>
-      </form>
+          <label className="grid min-w-0 flex-1 gap-1.5 text-xs font-medium">
+            New checklist item
+            <Input
+              value={title}
+              required
+              maxLength={120}
+              disabled={pending}
+              placeholder="What needs to be done?"
+              onChange={(event) => setTitle(event.target.value)}
+              aria-describedby={error ? "checklist-error" : undefined}
+            />
+          </label>
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={pending || !title.trim()}
+            aria-label="Add checklist item"
+          >
+            <Plus aria-hidden />
+            Add
+          </Button>
+        </form>
+      )}
       {error && (
         <p
           id="checklist-error"

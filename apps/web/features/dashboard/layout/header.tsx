@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button"
 import { useWorkspace } from "../context"
 import { notificationsFor } from "../notifications"
 import { Avatar } from "../shared"
-import { ProjectMembers, ProjectSummary } from "./project-summary"
+import { ProjectPicker } from "./project-picker"
+import { ProjectSummary } from "./project-summary"
 
 export function Header({
   showMenu,
@@ -21,7 +22,7 @@ export function Header({
     typeof view === "object" || view === "Kanban board" || view === "Task list"
   const count = notificationsFor(data).filter((a) => !a.read).length
   return (
-    <header className="sticky top-[5px] z-20 flex h-16 items-center gap-2 rounded-xl border bg-card px-3 shadow-panel before:absolute before:inset-x-0 before:-top-[6px] before:h-[5px] before:bg-background sm:px-6">
+    <header className="sticky top-[5px] z-20 flex h-16 items-center gap-2 rounded-2xl border bg-card px-4 shadow-panel before:absolute before:inset-x-0 before:-top-[6px] before:h-[5px] before:bg-background">
       <Button
         variant="ghost"
         size="icon-sm"
@@ -36,7 +37,7 @@ export function Header({
       {onTasks && <ProjectSummary />}
       <button
         type="button"
-        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-muted text-sm text-muted-foreground focus-visible:outline-ring sm:w-44 sm:justify-start sm:px-3 2xl:w-64"
+        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-muted text-sm text-muted-foreground focus-visible:outline-ring sm:w-44 sm:justify-start sm:px-3 2xl:w-64"
         onClick={() => open("search")}
         aria-label="Search workspace"
       >
@@ -51,7 +52,7 @@ export function Header({
           Demo
         </span>
       )}
-      {onTasks && <ProjectMembers />}
+      <ProjectPicker />
       <Button
         variant="ghost"
         size="icon-sm"
@@ -75,7 +76,7 @@ export function Header({
       </Button>
       <button
         type="button"
-        className="flex cursor-pointer items-center gap-2 rounded-lg text-sm font-medium focus-visible:outline-ring"
+        className="flex cursor-pointer items-center gap-2 rounded-full text-sm font-medium focus-visible:outline-ring"
         aria-label={"Profile, " + data.viewer.name}
         onClick={() => open("profile")}
       >

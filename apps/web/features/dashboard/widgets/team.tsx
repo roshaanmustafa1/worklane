@@ -1,3 +1,4 @@
+import { assigneesOf } from "../model"
 import { useWorkspace } from "../context"
 import { roleName } from "../modules"
 import { Avatar, Card } from "../shared"
@@ -14,7 +15,7 @@ export function Team() {
     >
       {data.members.map((member) => {
         const count = data.tasks.filter(
-          (t) => t.owner === member.id && !t.done
+          (t) => assigneesOf(t).includes(member.id) && !t.done
         ).length
         return (
           <div

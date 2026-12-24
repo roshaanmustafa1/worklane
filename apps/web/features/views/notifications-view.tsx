@@ -15,7 +15,7 @@ export function NotificationsView() {
       title="Notifications"
       action={
         <div className="flex flex-wrap gap-2">
-          <div className="flex rounded-lg bg-muted p-1">
+          <div className="flex rounded-full border bg-muted p-1">
             {[false, true].map((value) => (
               <Button
                 key={String(value)}

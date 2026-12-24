@@ -15,12 +15,15 @@ export function useFlip(board: RefObject<HTMLElement | null>) {
         next.set(id, at)
         const old = positions.current.get(id)
         if (!old || (old.left === at.left && old.top === at.top)) return
-        const x = old.left - at.left
-        const y = old.top - at.top
         if (reduced) return
+        // A slide still running carries on from where the card is now.
+        const { m41, m42 } = new DOMMatrix(getComputedStyle(el).transform)
+        const x = old.left - at.left + m41
+        const y = old.top - at.top + m42
+        el.getAnimations().forEach((animation) => animation.cancel())
         el.animate(
           [{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }],
-          { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" }
+          { duration: 300, easing: "cubic-bezier(0.2, 0, 0, 1)" }
         )
       })
     positions.current = next

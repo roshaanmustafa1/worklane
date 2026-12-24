@@ -232,7 +232,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                 required
                 placeholder={field.placeholder}
                 className={cn(
-                  "h-[3.25rem] rounded-lg border-border bg-card px-4 shadow-xs transition-[border-color,box-shadow] placeholder:text-muted-foreground/50 focus-visible:border-foreground/40 focus-visible:ring-4 focus-visible:ring-foreground/10 focus-visible:ring-offset-0",
+                  "h-[3.25rem] rounded-full border-border bg-card px-4 shadow-xs transition-[border-color,box-shadow] placeholder:text-muted-foreground/50 focus-visible:border-foreground/40 focus-visible:ring-4 focus-visible:ring-foreground/10 focus-visible:ring-offset-0",
                   password && "pe-12"
                 )}
                 type={password && visible ? "text" : field.type}
@@ -259,7 +259,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                   aria-label="Show password"
                   aria-pressed={visible}
                   onClick={() => setVisible(!visible)}
-                  className="absolute inset-y-0 end-0 grid w-12 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-ring"
+                  className="absolute inset-y-0 end-0 grid w-12 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-ring"
                 >
                   {visible ? (
                     <EyeOff className="size-4" aria-hidden />
@@ -289,7 +289,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       <Button
         type="submit"
         size="lg"
-        className="h-[3.25rem] w-full rounded-lg bg-foreground text-base font-semibold text-background shadow-[0_16px_28px_-10px_rgb(0_0_0/0.45)] hover:bg-foreground/90 sm:col-span-2"
+        className="h-[3.25rem] w-full rounded-full bg-foreground text-base font-semibold text-background shadow-[0_16px_28px_-10px_rgb(0_0_0/0.45)] hover:bg-foreground/90 sm:col-span-2"
         disabled={busy}
       >
         {config.submit}

@@ -4,11 +4,14 @@ import {
   type Project,
   type ProjectChange,
   type ProjectFields,
+  stagesOf,
 } from "../model"
 import { ValidationError } from "./errors"
 
 export const NAME_LIMIT = 60
 export const DESCRIPTION_LIMIT = 500
+export const LIST_NAME_LIMIT = 40
+const LIST_LIMIT = 12
 
 function validate(
   data: Dashboard,
@@ -31,7 +34,13 @@ function validate(
     throw new ValidationError("The description is too long.")
   if (!accents.includes(fields.accent))
     throw new ValidationError("Choose a project color.")
-  return { name, description, accent: fields.accent }
+  const members = fields.members && [...new Set(fields.members)]
+  return {
+    name,
+    description,
+    accent: fields.accent,
+    ...(members && { members }),
+  }
 }
 
 export function changeProject(
@@ -48,6 +57,27 @@ export function changeProject(
   }
   const project = data.projects.find((p) => p.id === change.id)
   if (!project) throw new ValidationError("This project no longer exists.")
+  if (change.type === "add-list") {
+    const name = change.name.trim()
+    if (!name || name.length > LIST_NAME_LIMIT)
+      throw new ValidationError(
+        "Enter a list name of up to " + LIST_NAME_LIMIT + " characters."
+      )
+    const taken = stagesOf(project)
+    if (taken.some((list) => list.toLowerCase() === name.toLowerCase()))
+      throw new ValidationError("This board already has that list.")
+    const lists = project.lists ?? []
+    if (lists.length >= LIST_LIMIT)
+      throw new ValidationError(
+        "A project can have up to " + LIST_LIMIT + " lists of its own."
+      )
+    return {
+      ...data,
+      projects: data.projects.map((p) =>
+        p.id === project.id ? { ...p, lists: [...lists, name] } : p
+      ),
+    }
+  }
   if (change.type === "delete-project") {
     if (data.tasks.some((t) => t.project === project.id))
       throw new ValidationError(

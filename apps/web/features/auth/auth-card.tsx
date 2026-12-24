@@ -14,10 +14,10 @@ export function AuthCard({
   footer: { text: string; href: string; link: string }
 }) {
   return (
-    <div className="space-y-8 motion-safe:animate-in motion-safe:duration-500 motion-safe:fade-in motion-safe:slide-in-from-bottom-3">
+    <div className="space-y-8 motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in motion-safe:slide-in-from-bottom-3">
       <div className="space-y-3">
         <Asterisk
-          className="-ms-2 mb-4 size-11 text-emerald-500"
+          className="-ms-2 mb-4 size-11 text-primary"
           strokeWidth={2.5}
           aria-hidden
         />
@@ -33,7 +33,7 @@ export function AuthCard({
         {footer.text}{" "}
         <Link
           href={footer.href}
-          className="font-semibold text-emerald-600 underline-offset-4 hover:underline dark:text-emerald-400"
+          className="font-semibold text-primary underline-offset-4 hover:underline"
         >
           {footer.link}
         </Link>

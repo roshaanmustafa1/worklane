@@ -5,6 +5,7 @@ import type {
   MessageRecord,
   ProjectRecord,
   SubtaskRecord,
+  TaskAttachmentRecord,
   TaskRecord,
 } from "@worklane/api-contracts"
 import {
@@ -17,17 +18,33 @@ import {
 import type { Task as TaskRow } from "../generated/prisma/client.js"
 import { MESSAGE_LIMIT, type WorkRepository } from "./repository.js"
 
+type AttachmentColumns = {
+  attachmentName: string | null
+  attachmentType: string | null
+  attachmentSize: number | null
+}
+function toAttachment(row: AttachmentColumns) {
+  return row.attachmentName
+    ? {
+        name: row.attachmentName,
+        type: row.attachmentType!,
+        size: row.attachmentSize!,
+      }
+    : null
+}
+
 function toTask(row: TaskRow): TaskRecord {
   return {
     id: row.id,
     workspaceId: row.tenantId,
     projectId: row.projectId,
     assigneeId: row.assigneeId,
+    coAssigneeIds: row.coAssigneeIds,
     title: row.title,
     description: row.description,
     start: toDay(row.startDay),
     due: toDay(row.dueDay),
-    stage: row.stage as TaskRecord["stage"],
+    stage: row.stage,
     priority: row.priority as TaskRecord["priority"],
     labels: row.labels,
     version: row.version,
@@ -78,6 +95,8 @@ export class PrismaWorkRepository implements WorkRepository {
       name: row.name,
       description: row.description,
       accent: row.accent as ProjectRecord["accent"],
+      lists: row.lists,
+      memberIds: row.memberIds,
       archived: row.archived,
     }))
   }
@@ -115,12 +134,12 @@ export class PrismaWorkRepository implements WorkRepository {
           continue
         }
         await lockBoard(tx, workspaceId)
-        const last = await tx.task.aggregate({
+        const first = await tx.task.aggregate({
           where: { tenantId: workspaceId },
-          _max: { position: true },
+          _min: { position: true },
         })
         await tx.task.create({
-          data: { ...fromTask(task), position: (last._max.position ?? 0) + 1 },
+          data: { ...fromTask(task), position: (first._min.position ?? 0) - 1 },
         })
       }
     })
@@ -168,6 +187,52 @@ export class PrismaWorkRepository implements WorkRepository {
       tx.comment.create({
         data: { ...comment, tenantId: workspaceId, body: text },
       })
+    )
+  }
+  async listAttachments(
+    workspaceId: string,
+    taskId?: string
+  ): Promise<TaskAttachmentRecord[]> {
+    const rows = await this.in(workspaceId, (tx) =>
+      tx.taskAttachment.findMany({
+        where: { tenantId: workspaceId, ...(taskId ? { taskId } : {}) },
+        orderBy: { seq: "asc" },
+        omit: { data: true },
+      })
+    )
+    return rows.map((row) => ({
+      id: row.id,
+      workspaceId,
+      taskId: row.taskId,
+      name: row.name,
+      type: row.type,
+      size: row.size,
+      createdAt: row.createdAt.toISOString(),
+    }))
+  }
+  async addAttachment(
+    { workspaceId, ...record }: TaskAttachmentRecord,
+    data: Buffer
+  ) {
+    await this.in(workspaceId, (tx) =>
+      tx.taskAttachment.create({
+        data: {
+          ...record,
+          tenantId: workspaceId,
+          data: new Uint8Array(data),
+        },
+      })
+    )
+  }
+  async readAttachment(workspaceId: string, id: string) {
+    const row = await this.in(workspaceId, (tx) =>
+      tx.taskAttachment.findFirst({ where: { id, tenantId: workspaceId } })
+    )
+    return row?.data
+  }
+  async deleteAttachment(workspaceId: string, id: string) {
+    await this.in(workspaceId, (tx) =>
+      tx.taskAttachment.deleteMany({ where: { id, tenantId: workspaceId } })
     )
   }
   async listSubtasks(
@@ -284,6 +349,7 @@ export class PrismaWorkRepository implements WorkRepository {
         },
         orderBy: { seq: "desc" },
         take: MESSAGE_LIMIT,
+        omit: { attachmentData: true },
       })
     )
     return rows.reverse().map((row) => ({
@@ -294,6 +360,7 @@ export class PrismaWorkRepository implements WorkRepository {
       projectId: row.projectId,
       text: row.body,
       createdAt: row.createdAt.toISOString(),
+      attachment: toAttachment(row),
     }))
   }
   async listRecentMessages(
@@ -301,12 +368,17 @@ export class PrismaWorkRepository implements WorkRepository {
     userId: string
   ): Promise<MessageRecord[]> {
     // Row-level security already binds the workspace; the filter is explicit.
+    type Row = Omit<MessageRecord, "workspaceId" | "attachment"> &
+      AttachmentColumns
     const rows = await this.in(
       workspaceId,
-      (tx) => tx.$queryRaw<Omit<MessageRecord, "workspaceId">[]>`
+      (tx) => tx.$queryRaw<Row[]>`
         SELECT DISTINCT ON (project_id, partner)
           id, sender_id AS "senderId", recipient_id AS "recipientId",
-          project_id AS "projectId", body AS text, created_at AS "createdAt"
+          project_id AS "projectId", body AS text, created_at AS "createdAt",
+          attachment_name AS "attachmentName",
+          attachment_type AS "attachmentType",
+          attachment_size AS "attachmentSize"
         FROM (
           SELECT *, CASE
             WHEN recipient_id IS NULL THEN NULL
@@ -322,18 +394,92 @@ export class PrismaWorkRepository implements WorkRepository {
         ) visible
         ORDER BY project_id, partner, seq DESC`
     )
-    return rows.map((row) => ({
-      ...row,
-      workspaceId,
-      createdAt: new Date(row.createdAt).toISOString(),
-    }))
-  }
-  async addMessage({ workspaceId, text, ...message }: MessageRecord) {
-    await this.in(workspaceId, (tx) =>
-      tx.message.create({
-        data: { ...message, tenantId: workspaceId, body: text },
+    return rows.map(
+      ({ attachmentName, attachmentType, attachmentSize, ...row }) => ({
+        ...row,
+        workspaceId,
+        createdAt: new Date(row.createdAt).toISOString(),
+        attachment: toAttachment({
+          attachmentName,
+          attachmentType,
+          attachmentSize,
+        }),
       })
     )
+  }
+  async addMessage(
+    { workspaceId, text, attachment, ...message }: MessageRecord,
+    data?: Buffer
+  ) {
+    await this.in(workspaceId, (tx) =>
+      tx.message.create({
+        data: {
+          ...message,
+          tenantId: workspaceId,
+          body: text,
+          ...(attachment && data
+            ? {
+                attachmentName: attachment.name,
+                attachmentType: attachment.type,
+                attachmentSize: attachment.size,
+                attachmentData: new Uint8Array(data),
+              }
+            : {}),
+        },
+      })
+    )
+  }
+  async getAttachment(workspaceId: string, userId: string, messageId: string) {
+    // The id comes from the URL; a malformed one is simply not found.
+    if (!/^[0-9a-f-]{36}$/i.test(messageId)) return undefined
+    const row = await this.in(workspaceId, (tx) =>
+      tx.message.findFirst({
+        where: {
+          id: messageId,
+          tenantId: workspaceId,
+          OR: [
+            { recipientId: null },
+            { senderId: userId },
+            { recipientId: userId },
+          ],
+        },
+      })
+    )
+    return row?.attachmentData
+      ? {
+          name: row.attachmentName!,
+          type: row.attachmentType!,
+          data: row.attachmentData,
+        }
+      : undefined
+  }
+
+  async saveChatState(
+    workspaceId: string,
+    userId: string,
+    chat: string,
+    state: { seenAt?: string; typingAt?: string | null }
+  ) {
+    const key = { tenantId: workspaceId, userId, chat }
+    await this.in(workspaceId, (tx) =>
+      tx.chatState.upsert({
+        where: { tenantId_userId_chat: key },
+        create: { ...key, ...state },
+        update: state,
+      })
+    )
+  }
+  async listChatStates(workspaceId: string, chat: string, userId?: string) {
+    const rows = await this.in(workspaceId, (tx) =>
+      tx.chatState.findMany({
+        where: { tenantId: workspaceId, chat, ...(userId ? { userId } : {}) },
+      })
+    )
+    return rows.map((row) => ({
+      userId: row.userId,
+      seenAt: row.seenAt?.toISOString() ?? null,
+      typingAt: row.typingAt?.toISOString() ?? null,
+    }))
   }
 
   async purge(workspaceId: string) {
@@ -341,6 +487,7 @@ export class PrismaWorkRepository implements WorkRepository {
     await this.in(workspaceId, async (tx) => {
       const where = { tenantId: workspaceId }
       await tx.message.deleteMany({ where })
+      await tx.chatState.deleteMany({ where })
       await tx.issue.deleteMany({ where })
       await tx.testCase.deleteMany({ where })
       await tx.document.deleteMany({ where })

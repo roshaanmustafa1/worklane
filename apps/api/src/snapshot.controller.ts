@@ -35,6 +35,7 @@ export class SnapshotController {
       tasks,
       subtasks,
       comments,
+      attachments,
       activity,
       read,
       documents,
@@ -51,6 +52,7 @@ export class SnapshotController {
       this.work.listTasks(id),
       this.work.listSubtasks(id),
       this.work.listComments(id),
+      this.work.listAttachments(id),
       this.work.listActivity(id),
       this.work.readActivityIds(id, userId),
       this.records.list("documents", id),
@@ -71,6 +73,7 @@ export class SnapshotController {
       tasks,
       subtasks,
       comments,
+      attachments,
       activity: activity.slice(0, ACTIVITY_LIMIT).map((a) => ({
         ...a,
         // What you did yourself is never unread.

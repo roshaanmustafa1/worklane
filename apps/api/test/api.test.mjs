@@ -480,6 +480,38 @@ test("accounts, roles, tenancy, work and records", async () => {
     201
   )
   await ok(owner, "DELETE", ws + "/projects/" + empty.id, undefined, 409)
+
+  // A project's own lists: managers add them, and only its cards can use them.
+  const board = await call(owner, "POST", ws + "/projects", { name: "Lists" })
+  const lists = ws + "/projects/" + board.data.id + "/lists"
+  assert.equal((await call(viewer, "POST", lists, { name: "QA" })).status, 403)
+  assert.equal((await call(owner, "POST", lists, { name: "done" })).status, 409)
+  const listed = await call(owner, "POST", lists, { name: "Blocked" })
+  assert.equal(listed.status, 201, JSON.stringify(listed.data))
+  assert.deepEqual(listed.data.lists, ["Blocked"])
+  assert.equal(
+    (await call(owner, "POST", lists, { name: "blocked" })).status,
+    409
+  )
+  const card = {
+    title: "Waiting",
+    projectId: board.data.id,
+    assigneeId: owner.id,
+    due: "2027-01-10",
+  }
+  const placed = await call(owner, "POST", ws + "/tasks", {
+    ...card,
+    stage: "Blocked",
+  })
+  assert.equal(placed.status, 201, JSON.stringify(placed.data))
+  assert.equal(
+    (await call(owner, "POST", ws + "/tasks", { ...card, stage: "Nope" }))
+      .status,
+    400
+  )
+  const move = ws + "/tasks/" + placed.data.id + "/move"
+  assert.equal((await call(owner, "POST", move, { stage: "Nope" })).status, 400)
+  assert.equal((await call(owner, "POST", move, { stage: "Done" })).status, 200)
 })
 
 test("repeated sign-ins are limited even with a forged address", async () => {

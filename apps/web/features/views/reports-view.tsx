@@ -1,8 +1,9 @@
+import { assigneesOf } from "../dashboard/model"
 import { useState } from "react"
 import { Select } from "@/components/ui/select"
 import { StatCard } from "@/components/ui/stat-card"
 import { useWorkspace } from "../dashboard/context"
-import { localDay, priorities, stages } from "../dashboard/model"
+import { localDay, priorities, stagesOf } from "../dashboard/model"
 import { formatMinutes } from "../dashboard/modules"
 import { Card, Empty } from "../dashboard/shared"
 
@@ -52,7 +53,9 @@ export function ReportsView() {
   const [project, setProject] = useState("")
   const [owner, setOwner] = useState("")
   const tasks = data.tasks.filter(
-    (t) => (!project || t.project === project) && (!owner || t.owner === owner)
+    (t) =>
+      (!project || t.project === project) &&
+      (!owner || assigneesOf(t).includes(owner))
   )
   const open = tasks.filter((t) => !t.done)
   const projects = data.projects.filter((p) => !project || p.id === project)
@@ -119,7 +122,7 @@ export function ReportsView() {
         />
         <Bars
           title="Tasks by status"
-          rows={stages.map((s) => ({
+          rows={stagesOf(...data.projects).map((s) => ({
             label: s,
             value: tasks.filter((t) => t.stage === s).length,
           }))}
@@ -135,7 +138,7 @@ export function ReportsView() {
           title="Open workload"
           rows={data.members.map((m) => ({
             label: m.name,
-            value: open.filter((t) => t.owner === m.id).length,
+            value: open.filter((t) => assigneesOf(t).includes(m.id)).length,
           }))}
         />
         <Bars

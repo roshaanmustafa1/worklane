@@ -9,9 +9,12 @@ import {
   Patch,
   Post,
   Query,
+  StreamableFile,
   UseGuards,
 } from "@nestjs/common"
 import {
+  attachmentSchema,
+  chatStatusSchema,
   commentInputSchema,
   messageInputSchema,
   messageQuerySchema,
@@ -19,6 +22,8 @@ import {
   readSchema,
   subtaskInputSchema,
   subtaskPatchSchema,
+  type AttachmentInput,
+  type ChatStatusInput,
   type CommentInput,
   type MessageInput,
   type MessageQuery,
@@ -56,6 +61,27 @@ export class CollaborationController {
   ) {
     return this.work.sendMessage(scope, input)
   }
+  // Being online and having read are true of viewers too.
+  @Post("messages/status")
+  @Allow("read")
+  @HttpCode(200)
+  chatStatus(
+    @WorkspaceScope() scope: Scope,
+    @Body(new ZodPipe(chatStatusSchema)) input: ChatStatusInput
+  ) {
+    return this.work.chatStatus(scope, input)
+  }
+  @Get("messages/:id/attachment")
+  @Allow("read")
+  async attachment(@WorkspaceScope() scope: Scope, @Param("id") id: string) {
+    const file = await this.work.getAttachment(scope, id)
+    // Always a download: nothing uploaded is ever run as a page.
+    return new StreamableFile(file.data, {
+      type: file.type,
+      disposition:
+        "attachment; filename*=UTF-8''" + encodeURIComponent(file.name),
+    })
+  }
   @Get("tasks/:taskId/comments")
   @Allow("read")
   listComments(
@@ -72,6 +98,39 @@ export class CollaborationController {
     @Body(new ZodPipe(commentInputSchema)) input: CommentInput
   ) {
     return this.work.addComment(scope, taskId, input)
+  }
+  @Post("tasks/:taskId/attachments")
+  @Allow("write")
+  addAttachment(
+    @WorkspaceScope() scope: Scope,
+    @Param("taskId") taskId: string,
+    @Body(new ZodPipe(attachmentSchema)) input: AttachmentInput
+  ) {
+    return this.work.addAttachment(scope, taskId, input)
+  }
+  @Get("tasks/:taskId/attachments/:id")
+  @Allow("read")
+  async taskFile(
+    @WorkspaceScope() scope: Scope,
+    @Param("taskId") taskId: string,
+    @Param("id") id: string
+  ) {
+    const file = await this.work.getTaskFile(scope.workspaceId, taskId, id)
+    return new StreamableFile(file.data, {
+      type: file.type,
+      disposition:
+        "attachment; filename*=UTF-8''" + encodeURIComponent(file.name),
+    })
+  }
+  @Delete("tasks/:taskId/attachments/:id")
+  @Allow("write")
+  @HttpCode(204)
+  deleteAttachment(
+    @WorkspaceScope() scope: Scope,
+    @Param("taskId") taskId: string,
+    @Param("id") id: string
+  ) {
+    return this.work.deleteAttachment(scope.workspaceId, taskId, id)
   }
   @Get("tasks/:taskId/subtasks")
   @Allow("read")

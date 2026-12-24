@@ -10,6 +10,7 @@ import type {
   NotificationRecord,
   ProjectRecord,
   SubtaskRecord,
+  TaskAttachmentRecord,
   TaskRecord,
   WorkspaceRole,
 } from "./work.js"
@@ -27,6 +28,7 @@ export type WorkspaceSnapshot = {
   tasks: TaskRecord[]
   subtasks: SubtaskRecord[]
   comments: CommentRecord[]
+  attachments: TaskAttachmentRecord[]
   /** Newest first, including the viewer's own. */
   activity: NotificationRecord[]
   documents: DocumentRecord[]

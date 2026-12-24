@@ -1,13 +1,27 @@
 import { createContext, useContext } from "react"
 import type { Chat } from "../messages/data"
 import type { Dashboard, Change, Workspace } from "./model"
+/** The task board and the pages on the tabs above it, which run edge to edge. */
+export function isWide(view: View) {
+  return (
+    typeof view === "object" ||
+    [
+      "Kanban board",
+      "Task list",
+      "Documents",
+      "Time",
+      "Calendar",
+      "Deadlines",
+    ].includes(view)
+  )
+}
 export type Panel =
   | "search"
   | "notifications"
   | "profile"
   | "add"
   | "customize"
-  | { id: string }
+  | { id: string; edit?: boolean | undefined }
   | null
 export type View =
   | "Overview"
@@ -20,13 +34,11 @@ export type View =
   | "Time"
   | "Reports"
   | "QA"
-  | "My tasks"
   | "Team"
   | "Activity"
   | "Deadlines"
   | "Projects"
   | "Settings"
-  | "Messages"
   | { project: string }
 type WorkspaceState = {
   data: Dashboard
@@ -45,9 +57,12 @@ type WorkspaceState = {
   navigate: (view: View) => void
   panel: Panel
   open: (panel: Panel) => void
-  /** The conversation the Messages view shows. */
-  chat: Chat
-  openChat: (chat: Chat) => void
+  /** The chat window: a conversation, the recipient picker, or closed. */
+  chat: Chat | "new" | undefined
+  openChat: (chat: Chat | "new" | undefined) => void
+  /** Whether the messaging list in the corner is open. */
+  dock: boolean
+  setDock: (open: boolean) => void
 }
 export const WorkspaceContext = createContext<WorkspaceState | null>(null)
 export function useWorkspace() {

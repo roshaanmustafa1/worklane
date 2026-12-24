@@ -55,6 +55,7 @@ function apply(data: Dashboard, change: Change): Dashboard {
       activity: data.activity.map((entry) => ({ ...entry, read: true })),
     }
   if (
+    change.type === "add-list" ||
     change.type === "create-project" ||
     change.type === "edit-project" ||
     change.type === "archive-project" ||
@@ -66,7 +67,9 @@ function apply(data: Dashboard, change: Change): Dashboard {
     change.type === "comment" ||
     change.type === "add-subtask" ||
     change.type === "toggle-subtask" ||
-    change.type === "remove-subtask"
+    change.type === "remove-subtask" ||
+    change.type === "attach" ||
+    change.type === "detach"
       ? changeCollaboration(data, change)
       : changeTask(data, change)
   const entry = {

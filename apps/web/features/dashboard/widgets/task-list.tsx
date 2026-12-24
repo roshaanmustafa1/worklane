@@ -72,7 +72,6 @@ export function TaskList({
   showOwner?: boolean
 }) {
   const [tab, setTab] = useState("Open")
-  const { navigate } = useWorkspace()
   const filtered = tasks
     .filter((t) => tab === "All" || t.done === (tab === "Done"))
     .sort((a, b) => a.due.localeCompare(b.due))
@@ -80,7 +79,7 @@ export function TaskList({
     <Card
       title={title}
       action={
-        <div className="flex rounded-lg bg-muted p-1">
+        <div className="flex rounded-full border bg-muted p-1">
           {["Open", "Done", "All"].map((label) => (
             <Button
               key={label}
@@ -100,15 +99,6 @@ export function TaskList({
         <TaskRow key={t.id} task={t} showOwner={showOwner} />
       ))}
       {!filtered.length && <Empty>No tasks in this view.</Empty>}
-      {compact && filtered.length > 5 && (
-        <Button
-          className="w-full border-t"
-          variant="link"
-          onClick={() => navigate("My tasks")}
-        >
-          View all my tasks
-        </Button>
-      )}
     </Card>
   )
 }

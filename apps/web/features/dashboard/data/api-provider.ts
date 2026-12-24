@@ -90,6 +90,9 @@ async function load(id: string): Promise<Dashboard> {
       description: p.description,
       accent: p.accent,
       archived: p.archived,
+      members: p.memberIds,
+      // An API from before lists existed sends none.
+      lists: p.lists ?? [],
     })),
     tasks: snapshot.tasks.map((t) => ({
       id: t.id,
@@ -97,6 +100,7 @@ async function load(id: string): Promise<Dashboard> {
       description: t.description,
       project: t.projectId,
       owner: t.assigneeId,
+      helpers: t.coAssigneeIds,
       start: t.start,
       due: t.due,
       stage: t.stage,
@@ -106,6 +110,10 @@ async function load(id: string): Promise<Dashboard> {
       subtasks: snapshot.subtasks
         .filter((s) => s.taskId === t.id)
         .map((s) => ({ id: s.id, title: s.title, done: s.done })),
+      // An API from before files existed sends none.
+      attachments: (snapshot.attachments ?? [])
+        .filter((a) => a.taskId === t.id)
+        .map((a) => ({ id: a.id, name: a.name, type: a.type, size: a.size })),
       comments: snapshot.comments
         .filter((c) => c.taskId === t.id)
         .map((c) => ({
@@ -229,10 +237,17 @@ async function send(id: string, change: Change) {
         stage: f.stage,
         priority: f.priority,
         labels: f.labels.map((label) => label.trim()).filter(Boolean),
+        ...(f.helpers && { coAssigneeIds: f.helpers }),
+        ...(f.start !== undefined && { start: f.start }),
+        ...(f.description !== undefined && { description: f.description }),
       }
-      return change.type === "create"
-        ? post("/tasks", body)
-        : task(change.id, body)
+      if (change.type === "edit") return task(change.id, body)
+      const made = (await post("/tasks", body)) as { id: string }
+      for (const title of f.checklist ?? [])
+        await post("/tasks/" + made.id + "/subtasks", { title })
+      for (const file of f.files ?? [])
+        await post("/tasks/" + made.id + "/attachments", upload(file))
+      return made
     }
     case "toggle": {
       const done = data.tasks.find((t) => t.id === change.id)?.done
@@ -268,6 +283,12 @@ async function send(id: string, change: Change) {
       return task(change.id, { description: change.description })
     case "comment":
       return post("/tasks/" + change.id + "/comments", { text: change.body })
+    case "attach":
+      for (const file of change.files)
+        await post("/tasks/" + change.id + "/attachments", upload(file))
+      return
+    case "detach":
+      return remove("/tasks/" + change.id + "/attachments/" + change.attachment)
     case "add-subtask":
       return post("/tasks/" + change.id + "/subtasks", { title: change.title })
     case "toggle-subtask": {
@@ -278,10 +299,16 @@ async function send(id: string, change: Change) {
     }
     case "remove-subtask":
       return remove("/tasks/" + change.id + "/subtasks/" + change.subtask)
+    case "add-list":
+      return post("/projects/" + change.id + "/lists", { name: change.name })
     case "create-project":
-      return post("/projects", change.fields)
-    case "edit-project":
-      return patch("/projects/" + change.id, change.fields)
+    case "edit-project": {
+      const { members, ...fields } = change.fields
+      const body = { ...fields, ...(members && { memberIds: members }) }
+      return change.type === "create-project"
+        ? post("/projects", body)
+        : patch("/projects/" + change.id, body)
+    }
     case "archive-project":
       return patch("/projects/" + change.id, { archived: change.archived })
     case "delete-project":
@@ -433,3 +460,9 @@ export const apiProvider: DashboardProvider = {
     }
   },
 }
+
+/** The API wants the base64 after the "data:...," prefix. */
+const upload = (file: { name: string; url: string }) => ({
+  name: file.name,
+  data: file.url.slice(file.url.indexOf(",") + 1),
+})

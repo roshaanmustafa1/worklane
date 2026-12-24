@@ -1,3 +1,4 @@
+import { assigneesOf } from "./model"
 import { ArrowLeft, Plus, SlidersHorizontal } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -13,8 +14,12 @@ import { SettingsView } from "../workspaces/settings-view"
 import { Preferences } from "../workspaces/preferences"
 import { localDay } from "./model"
 import dynamic from "next/dynamic"
+// Shows only if the view is slow to arrive, so quick loads do not flash.
 const loading = () => (
-  <p role="status" className="text-sm text-muted-foreground">
+  <p
+    role="status"
+    className="text-sm text-muted-foreground motion-safe:animate-in motion-safe:delay-300 motion-safe:fill-mode-both motion-safe:fade-in"
+  >
     Loading view…
   </p>
 )
@@ -49,10 +54,6 @@ const ReportsView = dynamic(
 const QaView = dynamic(() => import("../views/qa-view").then((m) => m.QaView), {
   loading,
 })
-const MessagesView = dynamic(
-  () => import("../messages/messages-view").then((m) => m.MessagesView),
-  { loading }
-)
 const taskViews = [
   "Projects",
   "Settings",
@@ -65,11 +66,11 @@ const taskViews = [
 ]
 
 // Opened from the tabs above the tasks, so they need a way back.
-const taskTabs = ["Documents", "QA", "Activity"]
+const taskTabs = ["Documents", "Time", "Calendar", "Deadlines"]
 
 // Each child fades in, including views that load after the page has changed.
 const enter =
-  "space-y-5 motion-safe:*:animate-in motion-safe:*:fade-in motion-safe:*:slide-in-from-bottom-2 motion-safe:*:duration-300"
+  "space-y-5 motion-safe:*:animate-in motion-safe:*:fade-in motion-safe:*:slide-in-from-bottom-1 motion-safe:*:duration-400 motion-safe:*:ease-out"
 
 export function DashboardContent() {
   const { view, data, open, navigate } = useWorkspace()
@@ -100,9 +101,7 @@ export function DashboardContent() {
         <TaskWorkspace />
       </div>
     )
-  // The chat fills the screen, so it has no page heading above it.
-  if (view === "Messages") return <MessagesView />
-  const mine = data.tasks.filter((t) => t.owner === data.viewer.id)
+  const mine = data.tasks.filter((t) => assigneesOf(t).includes(data.viewer.id))
   const due = mine.filter((t) => !t.done && t.due === localDay()).length
   const now = new Date()
   const hour = now.getHours()
@@ -117,12 +116,6 @@ export function DashboardContent() {
     !hidden.includes("Upcoming deadlines") || !hidden.includes("Team")
   return (
     <div key={view} className={enter}>
-      {taskTabs.includes(view) && (
-        <Button variant="ghost" size="sm" onClick={backToTasks}>
-          <ArrowLeft />
-          Back to tasks
-        </Button>
-      )}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1.5">
           <p className="text-sm text-muted-foreground">
@@ -143,6 +136,12 @@ export function DashboardContent() {
           )}
         </div>
         <div className="flex gap-2">
+          {taskTabs.includes(view) && (
+            <Button onClick={backToTasks}>
+              <ArrowLeft />
+              Back To Main Board
+            </Button>
+          )}
           {overview && (
             <Button variant="outline" onClick={() => open("customize")}>
               <SlidersHorizontal />
@@ -201,7 +200,6 @@ export function DashboardContent() {
           <SettingsView />
         </div>
       )}
-      {view === "My tasks" && <TaskList title="Assigned to me" tasks={mine} />}
       {view === "Team" && <TeamView />}
       {view === "Notifications" && <NotificationsView />}
       {view === "Documents" && <DocumentsView />}

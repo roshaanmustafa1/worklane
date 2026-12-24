@@ -219,3 +219,9 @@ Still open in Category 11's scope (`docs/ROADMAP_SCOPE.md`): development seed; b
 - Category 11 is ready for the owner's review. Nothing committed.
 
 Commit (2026-12-19): the owner asked for one; Category 10 and 11 work is on branch `feat/api-and-database`, not pushed. Earlier "nothing committed" notes are superseded.
+
+## Board lists and interface refresh (24 December 2026)
+
+- Pushed on branch feat/board-lists-and-ui; main unchanged.
+- Before a hosted deploy, apply the pending migrations (20261223000000 to 20261224000300) with the owner role, then deploy the API before the web.
+- Passed: lint, typecheck, build, API tests (10 passed, 1 database test skipped). Not run: database tests, browser checks.

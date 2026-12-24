@@ -6,6 +6,7 @@ import { createAuth } from "./auth/auth.js"
 import {
   ApiExceptionFilter,
   limitAuthBody,
+  limitBody,
   requestContext,
 } from "./common/http.js"
 import type { Config } from "./config.js"
@@ -63,7 +64,9 @@ export async function createApp(
     .getHttpAdapter()
     .getInstance()
     .all("/api/auth/*splat", limitAuthBody, toNodeHandler(auth))
-  app.useBodyParser("json", { limit: "256kb" })
+  // Only sending a message may carry a file; everything else stays small.
+  app.use(limitBody)
+  app.useBodyParser("json", { limit: "3mb" })
   app.useGlobalFilters(new ApiExceptionFilter())
   return app
 }

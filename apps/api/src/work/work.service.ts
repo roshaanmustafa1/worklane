@@ -16,6 +16,8 @@ import type {
   SubtaskInput,
   SubtaskPatch,
   SubtaskRecord,
+  TaskAttachmentRecord,
+  AttachmentInput,
   Page,
   ProjectInput,
   ProjectPatch,
@@ -27,12 +29,28 @@ import type {
   TaskQuery,
   TaskRecord,
 } from "@worklane/api-contracts"
+import {
+  ATTACHMENT_BYTES,
+  taskStages,
+  type ChatStatus,
+  type ChatStatusInput,
+} from "@worklane/api-contracts"
 import { defined } from "../common/patch.js"
 import {
   RECORDS_REPOSITORY,
   type RecordsRepository,
 } from "../records/repository.js"
 import { WORK_REPOSITORY, type WorkRepository } from "./repository.js"
+
+const MAX_LISTS = 12
+
+/** A card can only sit in a column its project has. */
+function requireStage(project: ProjectRecord, stage: string) {
+  if (![...taskStages, ...project.lists].includes(stage))
+    throw new BadRequestException(
+      "This project has no list named " + stage + "."
+    )
+}
 
 type PageQuery = { page: number; pageSize: number }
 
@@ -43,6 +61,20 @@ export type Scope = {
   memberIds: ReadonlySet<string>
   /** Owner or admin. */
   manager: boolean
+}
+
+/** Clients report every 20 seconds; a background tab may manage one a minute. */
+const ONLINE_MS = 90_000
+const TYPING_MS = 8_000
+
+/** Images are recognised by their first bytes; anything else is just a file. */
+function fileType(data: Buffer) {
+  const head = data.subarray(0, 12).toString("latin1")
+  if (head.startsWith("\x89PNG")) return "image/png"
+  if (head.startsWith("\xff\xd8\xff")) return "image/jpeg"
+  if (head.startsWith("GIF8")) return "image/gif"
+  if (head.startsWith("RIFF") && head.endsWith("WEBP")) return "image/webp"
+  return "application/octet-stream"
 }
 
 function change(previous: TaskRecord, next: TaskRecord) {
@@ -62,26 +94,53 @@ export class WorkService {
     return this.repository.listProjects(workspaceId)
   }
   async createProject(
-    workspaceId: string,
+    { workspaceId, memberIds }: Scope,
     input: ProjectInput
   ): Promise<ProjectRecord> {
     await this.requireFreeName(workspaceId, input.name)
     const project = {
       ...input,
+      memberIds: this.requireMembers(memberIds, input.memberIds),
       id: randomUUID(),
       workspaceId,
       archived: false,
+      lists: [],
     }
     await this.repository.saveProject(project)
     return project
   }
-  async updateProject(workspaceId: string, id: string, patch: ProjectPatch) {
+  async updateProject(
+    { workspaceId, memberIds }: Scope,
+    id: string,
+    patch: ProjectPatch
+  ) {
     const project = await this.requireProject(workspaceId, id)
     if (patch.name !== undefined)
       await this.requireFreeName(workspaceId, patch.name, id)
     const next: ProjectRecord = { ...project, ...defined(patch) }
+    if (patch.memberIds)
+      next.memberIds = this.requireMembers(memberIds, patch.memberIds)
     await this.repository.saveProject(next)
     return next
+  }
+  async addList(workspaceId: string, id: string, name: string) {
+    const project = await this.requireProject(workspaceId, id)
+    const taken = [...taskStages, ...project.lists]
+    if (taken.some((list) => list.toLowerCase() === name.toLowerCase()))
+      throw new ConflictException("This board already has that list.")
+    if (project.lists.length >= MAX_LISTS)
+      throw new BadRequestException(
+        "A project can have up to " + MAX_LISTS + " lists of its own."
+      )
+    const next = { ...project, lists: [...project.lists, name] }
+    await this.repository.saveProject(next)
+    return next
+  }
+  /** Without repeats; everyone listed must belong to the workspace. */
+  private requireMembers(allowed: ReadonlySet<string>, ids: string[]) {
+    if (ids.some((id) => !allowed.has(id)))
+      throw new BadRequestException("Choose members of this workspace.")
+    return [...new Set(ids)]
   }
   async deleteProject(workspaceId: string, id: string) {
     await this.requireProject(workspaceId, id)
@@ -110,7 +169,9 @@ export class WorkService {
     const all = (await this.repository.listTasks(workspaceId)).filter(
       (t) =>
         (!query.projectId || t.projectId === query.projectId) &&
-        (!query.assigneeId || t.assigneeId === query.assigneeId) &&
+        (!query.assigneeId ||
+          t.assigneeId === query.assigneeId ||
+          t.coAssigneeIds.includes(query.assigneeId)) &&
         (!query.stage || t.stage === query.stage) &&
         (!query.priority || t.priority === query.priority) &&
         (!needle || t.title.toLowerCase().includes(needle))
@@ -176,6 +237,10 @@ export class WorkService {
       if (anchor.id === id || anchor.stage !== move.stage)
         throw new BadRequestException("Choose a task in the target column.")
     }
+    requireStage(
+      await this.requireProject(scope.workspaceId, previous.projectId),
+      move.stage
+    )
     const next = {
       ...previous,
       stage: move.stage,
@@ -222,21 +287,81 @@ export class WorkService {
   listRecentMessages(scope: Scope) {
     return this.repository.listRecentMessages(scope.workspaceId, scope.userId)
   }
-  async sendMessage(scope: Scope, { to, projectId, text }: MessageInput) {
+  async getAttachment(scope: Scope, messageId: string) {
+    const file = await this.repository.getAttachment(
+      scope.workspaceId,
+      scope.userId,
+      messageId
+    )
+    if (!file) throw new NotFoundException("This file no longer exists.")
+    return file
+  }
+  async sendMessage(
+    scope: Scope,
+    { to, projectId, text, attachment }: MessageInput
+  ) {
     if (to && (to === scope.userId || !scope.memberIds.has(to)))
       throw new BadRequestException("Choose another member of this workspace.")
     if (projectId) await this.requireProject(scope.workspaceId, projectId)
+    const data = attachment && Buffer.from(attachment.data, "base64")
+    if (data && (!data.length || data.length > ATTACHMENT_BYTES))
+      throw new BadRequestException("Attach a file of up to 2 MB.")
     const message: MessageRecord = {
       id: randomUUID(),
       workspaceId: scope.workspaceId,
       senderId: scope.userId,
       recipientId: to ?? null,
       projectId: projectId ?? null,
-      text,
+      // A file sent on its own is listed by its name.
+      text: text || attachment!.name,
       createdAt: new Date().toISOString(),
+      attachment: data
+        ? { name: attachment.name, type: fileType(data), size: data.length }
+        : null,
     }
-    await this.repository.addMessage(message)
+    await this.repository.addMessage(message, data)
     return message
+  }
+  async chatStatus(
+    scope: Scope,
+    { chat, typing, readAt }: ChatStatusInput
+  ): Promise<ChatStatus> {
+    const { workspaceId: ws, userId: me } = scope
+    const now = Date.now()
+    const at = new Date(now).toISOString()
+    await this.repository.saveChatState(ws, me, "", { seenAt: at })
+    const presence: ChatStatus["presence"] = {}
+    for (const row of await this.repository.listChatStates(ws, ""))
+      if (row.seenAt && scope.memberIds.has(row.userId))
+        presence[row.userId] = {
+          online: now - Date.parse(row.seenAt) < ONLINE_MS,
+          lastActiveAt: row.seenAt,
+        }
+    if (!chat) return { presence, typing: [], readAt: null }
+
+    const { to, projectId } = chat
+    if (to && (to === me || !scope.memberIds.has(to)))
+      throw new BadRequestException("Choose another member of this workspace.")
+    if (projectId) await this.requireProject(ws, projectId)
+    // My row is filed under the chat I see; theirs under the one they see.
+    const shared = projectId ? "project:" + projectId : "team"
+    await this.repository.saveChatState(ws, me, to ? "member:" + to : shared, {
+      typingAt: typing ? at : null,
+      // A time from the future would mark messages not yet written as read.
+      ...(readAt && {
+        seenAt: new Date(Math.min(Date.parse(readAt), now)).toISOString(),
+      }),
+    })
+    const others = (
+      await this.repository.listChatStates(ws, to ? "member:" + me : shared, to)
+    ).filter((s) => s.userId !== me && scope.memberIds.has(s.userId))
+    return {
+      presence,
+      typing: others
+        .filter((s) => s.typingAt && now - Date.parse(s.typingAt) < TYPING_MS)
+        .map((s) => s.userId),
+      readAt: to ? (others[0]?.seenAt ?? null) : null,
+    }
   }
   async listComments(workspaceId: string, taskId: string) {
     await this.getTask(workspaceId, taskId)
@@ -288,6 +413,56 @@ export class WorkService {
   async deleteSubtask(workspaceId: string, taskId: string, id: string) {
     await this.requireSubtask(workspaceId, taskId, id)
     await this.repository.deleteSubtask(workspaceId, id)
+  }
+
+  async addAttachment(
+    scope: Scope,
+    taskId: string,
+    { name, data }: AttachmentInput
+  ) {
+    await this.getTask(scope.workspaceId, taskId)
+    const existing = await this.repository.listAttachments(
+      scope.workspaceId,
+      taskId
+    )
+    if (existing.length >= 10)
+      throw new BadRequestException("A task can have up to 10 files.")
+    const bytes = Buffer.from(data, "base64")
+    if (!bytes.length || bytes.length > ATTACHMENT_BYTES)
+      throw new BadRequestException("Attach a file of up to 2 MB.")
+    const record: TaskAttachmentRecord = {
+      id: randomUUID(),
+      workspaceId: scope.workspaceId,
+      taskId,
+      name,
+      type: fileType(bytes),
+      size: bytes.length,
+      createdAt: new Date().toISOString(),
+    }
+    await this.repository.addAttachment(record, bytes)
+    return record
+  }
+  async getTaskFile(workspaceId: string, taskId: string, id: string) {
+    const record = await this.requireAttachment(workspaceId, taskId, id)
+    const data = await this.repository.readAttachment(workspaceId, id)
+    if (!data) throw new NotFoundException("This file no longer exists.")
+    return { name: record.name, type: record.type, data }
+  }
+  async deleteAttachment(workspaceId: string, taskId: string, id: string) {
+    await this.requireAttachment(workspaceId, taskId, id)
+    await this.repository.deleteAttachment(workspaceId, id)
+  }
+  private async requireAttachment(
+    workspaceId: string,
+    taskId: string,
+    id: string
+  ) {
+    await this.getTask(workspaceId, taskId)
+    const record = (
+      await this.repository.listAttachments(workspaceId, taskId)
+    ).find((a) => a.id === id)
+    if (!record) throw new NotFoundException("This file no longer exists.")
+    return record
   }
 
   async listNotifications(
@@ -389,10 +564,19 @@ export class WorkService {
     const project = await this.requireProject(scope.workspaceId, task.projectId)
     if (project.archived && project.id !== previous?.projectId)
       throw new BadRequestException("This project is archived.")
+    requireStage(project, task.stage)
     // A former member may stay on a task, but cannot be newly assigned.
     if (
       task.assigneeId !== previous?.assigneeId &&
       !scope.memberIds.has(task.assigneeId)
+    )
+      throw new BadRequestException("Choose a member of this workspace.")
+    task.coAssigneeIds = [...new Set(task.coAssigneeIds)].filter(
+      (id) => id !== task.assigneeId
+    )
+    const kept = new Set(previous?.coAssigneeIds)
+    if (
+      task.coAssigneeIds.some((id) => !kept.has(id) && !scope.memberIds.has(id))
     )
       throw new BadRequestException("Choose a member of this workspace.")
     if (task.start > task.due)

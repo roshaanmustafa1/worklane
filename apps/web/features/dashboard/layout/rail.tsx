@@ -2,17 +2,11 @@ import Link from "next/link"
 import {
   Activity,
   Bug,
-  Calendar,
-  CalendarClock,
   ChartColumn,
-  ChartGantt,
-  CheckSquare,
-  Clock,
   Columns2,
   FileText,
   FolderKanban,
   LogOut,
-  MessageSquare,
   Palette,
   Users,
 } from "lucide-react"
@@ -31,12 +25,6 @@ import { useWorkspace } from "../context"
 
 const navigation = [
   ["Kanban board", Columns2],
-  ["My tasks", CheckSquare],
-  ["Messages", MessageSquare],
-  ["Time", Clock],
-  ["Calendar", Calendar],
-  ["Timeline", ChartGantt],
-  ["Deadlines", CalendarClock],
   ["Reports", ChartColumn],
   ["Documents", FileText],
   ["QA", Bug],
@@ -44,6 +32,8 @@ const navigation = [
   ["Team", Users],
   ["Projects", FolderKanban],
 ] as const
+// Opened from the tabs above the tasks, so the task icon stays lit for them.
+const taskTabs = ["Time", "Calendar", "Deadlines"]
 const item =
   "relative grid h-10 w-full shrink-0 cursor-pointer place-items-center text-navigation-muted hover:text-navigation-foreground focus-visible:outline-ring"
 const active =
@@ -51,7 +41,8 @@ const active =
 
 export function Rail({ close }: { close: () => void }) {
   const { data, workspaces, switchTo, navigate, view } = useWorkspace()
-  const current = typeof view === "object" ? "Kanban board" : view
+  const current =
+    typeof view === "object" || taskTabs.includes(view) ? "Kanban board" : view
   return (
     <div className="flex h-full w-16 shrink-0 flex-col items-center gap-4 overflow-y-auto border-e bg-navigation py-4 lg:rounded-xl lg:border lg:shadow-panel">
       <DropdownMenu>

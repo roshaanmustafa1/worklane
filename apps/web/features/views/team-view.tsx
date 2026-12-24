@@ -1,3 +1,4 @@
+import { assigneesOf } from "../dashboard/model"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { connected } from "../api/client"
@@ -19,7 +20,7 @@ export function TeamView() {
         <ul>
           {data.members.map((member) => {
             const tasks = data.tasks.filter(
-              (t) => t.owner === member.id && !t.done
+              (t) => assigneesOf(t).includes(member.id) && !t.done
             )
             const overdue = tasks.filter((t) => t.due < localDay()).length
             const shown = expanded === member.id

@@ -10,7 +10,7 @@ export function Projects() {
   const active = data.projects.filter((p) => !p.archived)
   if (!active.length)
     return (
-      <section className="space-y-3 rounded-xl border bg-card p-5 text-sm">
+      <section className="space-y-3 rounded-2xl border bg-card p-5 text-sm shadow-panel">
         <h2 className="font-semibold">No projects yet</h2>
         <p className="text-muted-foreground">
           Create a project to start planning tasks.
@@ -32,7 +32,7 @@ export function Projects() {
           <button
             key={project.id}
             onClick={() => navigate({ project: project.id })}
-            className="group min-w-0 cursor-pointer space-y-4 rounded-xl border bg-card p-5 text-start hover:border-ring motion-safe:transition-colors"
+            className="group min-w-0 cursor-pointer space-y-4 rounded-2xl border bg-card p-5 text-start shadow-panel hover:border-ring motion-safe:transition-colors"
           >
             <span className="flex items-center gap-3">
               <span

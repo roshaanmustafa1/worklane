@@ -1,3 +1,5 @@
+import type { TaskAttachmentRecord } from "@worklane/api-contracts"
+import type { ChatState } from "./repository.js"
 import type {
   ActivityRecord,
   CommentRecord,
@@ -14,6 +16,26 @@ export class MemoryWorkRepository implements WorkRepository {
   private tasks: TaskRecord[] = []
   private comments: CommentRecord[] = []
   private subtasks: SubtaskRecord[] = []
+  private attachments: (TaskAttachmentRecord & { data: Buffer })[] = []
+  async listAttachments(workspaceId: string, taskId?: string) {
+    return this.attachments
+      .filter((a) => a.workspaceId === workspaceId)
+      .filter((a) => !taskId || a.taskId === taskId)
+      .map(({ data, ...record }) => ({ ...record, size: data.length }))
+  }
+  async addAttachment(record: TaskAttachmentRecord, data: Buffer) {
+    this.attachments.push({ ...record, data })
+  }
+  async readAttachment(workspaceId: string, id: string) {
+    return this.attachments.find(
+      (a) => a.id === id && a.workspaceId === workspaceId
+    )?.data
+  }
+  async deleteAttachment(workspaceId: string, id: string) {
+    this.attachments = this.attachments.filter(
+      (a) => a.id !== id || a.workspaceId !== workspaceId
+    )
+  }
   private activity: ActivityRecord[] = []
   private reads = new Map<string, Set<string>>()
   private messages: MessageRecord[] = []
@@ -42,7 +64,7 @@ export class MemoryWorkRepository implements WorkRepository {
   async saveTasks(tasks: TaskRecord[]) {
     for (const task of structuredClone(tasks)) {
       const index = this.tasks.findIndex((t) => t.id === task.id)
-      if (index < 0) this.tasks.push(task)
+      if (index < 0) this.tasks.unshift(task)
       else this.tasks[index] = task
     }
   }
@@ -137,14 +159,57 @@ export class MemoryWorkRepository implements WorkRepository {
     }
     return structuredClone([...latest.values()])
   }
-  async addMessage(message: MessageRecord) {
+  private states = new Map<string, ChatState & { key: string }>()
+  async saveChatState(
+    workspaceId: string,
+    userId: string,
+    chat: string,
+    state: { seenAt?: string; typingAt?: string | null }
+  ) {
+    const key = workspaceId + "|" + chat
+    const old = this.states.get(key + "|" + userId)
+    this.states.set(key + "|" + userId, {
+      seenAt: null,
+      typingAt: null,
+      ...old,
+      ...state,
+      key,
+      userId,
+    })
+  }
+  async listChatStates(workspaceId: string, chat: string, userId?: string) {
+    return [...this.states.values()]
+      .filter((s) => s.key === workspaceId + "|" + chat)
+      .filter((s) => !userId || s.userId === userId)
+      .map(({ userId, seenAt, typingAt }) => ({ userId, seenAt, typingAt }))
+  }
+  private files = new Map<string, Buffer>()
+  async addMessage(message: MessageRecord, data?: Buffer) {
     this.messages.push(structuredClone(message))
+    if (data) this.files.set(message.id, data)
+  }
+  async getAttachment(workspaceId: string, userId: string, messageId: string) {
+    const m = this.messages.find(
+      (m) =>
+        m.id === messageId &&
+        m.workspaceId === workspaceId &&
+        (!m.recipientId || m.senderId === userId || m.recipientId === userId)
+    )
+    const data = this.files.get(messageId)
+    return m?.attachment && data
+      ? { name: m.attachment.name, type: m.attachment.type, data }
+      : undefined
   }
 
   async purge(workspaceId: string) {
     this.messages = this.messages.filter((m) => m.workspaceId !== workspaceId)
+    for (const key of this.states.keys())
+      if (key.startsWith(workspaceId + "|")) this.states.delete(key)
     this.comments = this.comments.filter((c) => c.workspaceId !== workspaceId)
     this.subtasks = this.subtasks.filter((s) => s.workspaceId !== workspaceId)
+    this.attachments = this.attachments.filter(
+      (a) => a.workspaceId !== workspaceId
+    )
     this.activity = this.activity.filter((a) => a.workspaceId !== workspaceId)
     for (const key of this.reads.keys())
       if (key.startsWith(workspaceId + ":")) this.reads.delete(key)

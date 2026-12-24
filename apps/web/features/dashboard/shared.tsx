@@ -62,7 +62,10 @@ export function Card({
 }) {
   return (
     <section
-      className={cn("min-w-0 rounded-xl border bg-card px-5 pb-3", className)}
+      className={cn(
+        "min-w-0 rounded-2xl border bg-card px-5 pb-3 shadow-panel",
+        className
+      )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 py-4">
         <h2 className="font-semibold tracking-tight">{title}</h2>

@@ -41,41 +41,40 @@ export function CardTimer({
   const { data, save } = useWorkspace()
   const running = data.timer?.task === taskId ? data.timer : null
   return (
-    <Hint
-      label={
-        running ? (
-          <>
-            Stop timer · <Elapsed since={running.started} />
-          </>
-        ) : (
-          "Start timer"
-        )
-      }
-    >
-      <button
-        type="button"
-        onClick={() =>
-          save(
+    <span className="flex items-center gap-1.5">
+      {running && (
+        <span className="font-semibold text-primary">
+          <Elapsed since={running.started} />
+        </span>
+      )}
+      <Hint label={running ? "Stop timer" : "Start timer"}>
+        <button
+          type="button"
+          onClick={() =>
+            save(
+              running
+                ? { type: "stop-timer" }
+                : { type: "start-timer", task: taskId }
+            )
+          }
+          aria-label={
+            (running ? "Stop timer for " : "Start timer for ") + title
+          }
+          className={cn(
+            "grid size-7 cursor-pointer place-items-center rounded-full border transition-colors focus-visible:outline-ring",
             running
-              ? { type: "stop-timer" }
-              : { type: "start-timer", task: taskId }
-          )
-        }
-        aria-label={(running ? "Stop timer for " : "Start timer for ") + title}
-        className={cn(
-          "grid size-7 cursor-pointer place-items-center rounded-full border transition-colors focus-visible:outline-ring",
-          running
-            ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
-            : "text-foreground hover:border-primary/40 hover:bg-muted"
-        )}
-      >
-        {running ? (
-          <Square className="size-3 fill-current" aria-hidden />
-        ) : (
-          <Play className="size-3 fill-current" aria-hidden />
-        )}
-      </button>
-    </Hint>
+              ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
+              : "text-foreground hover:border-primary/40 hover:bg-muted"
+          )}
+        >
+          {running ? (
+            <Square className="size-3 fill-current" aria-hidden />
+          ) : (
+            <Play className="size-3 fill-current" aria-hidden />
+          )}
+        </button>
+      </Hint>
+    </span>
   )
 }
 
