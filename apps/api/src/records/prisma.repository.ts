@@ -5,7 +5,7 @@ import type {
   TestRecord,
   TimeRecord,
   TimerRecord,
-} from "@worklane/api-contracts"
+} from "@trueteams/api-contracts"
 import {
   fromDay,
   inWorkspace,

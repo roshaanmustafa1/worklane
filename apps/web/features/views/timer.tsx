@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Hint } from "@/components/ui/hint"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
+import { useTranslation } from "react-i18next"
 
 function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(() => Date.now())
@@ -38,6 +39,7 @@ export function CardTimer({
   taskId: string
   title: string
 }) {
+  const { t } = useTranslation()
   const { data, save } = useWorkspace()
   const running = data.timer?.task === taskId ? data.timer : null
   return (
@@ -47,7 +49,7 @@ export function CardTimer({
           <Elapsed since={running.started} />
         </span>
       )}
-      <Hint label={running ? "Stop timer" : "Start timer"}>
+      <Hint label={running ? t("Stop timer") : t("Start timer")}>
         <button
           type="button"
           onClick={() =>
@@ -57,9 +59,10 @@ export function CardTimer({
                 : { type: "start-timer", task: taskId }
             )
           }
-          aria-label={
-            (running ? "Stop timer for " : "Start timer for ") + title
-          }
+          aria-label={t(
+            running ? "Stop timer for {{name}}" : "Start timer for {{name}}",
+            { name: title }
+          )}
           className={cn(
             "grid size-7 cursor-pointer place-items-center rounded-full border transition-colors focus-visible:outline-ring",
             running
@@ -80,6 +83,7 @@ export function CardTimer({
 
 /** Start or stop control for one task's timer. */
 export function TaskTimer({ taskId }: { taskId: string }) {
+  const { t } = useTranslation()
   const { data, save } = useWorkspace()
   const running = data.timer?.task === taskId ? data.timer : null
   if (running)
@@ -88,14 +92,14 @@ export function TaskTimer({ taskId }: { taskId: string }) {
         <Elapsed since={running.started} />
         <Button size="sm" onClick={() => save({ type: "stop-timer" })}>
           <Square aria-hidden />
-          Stop timer
+          {t("Stop timer")}
         </Button>
         <Button
           size="sm"
           variant="ghost"
           onClick={() => save({ type: "discard-timer" })}
         >
-          Discard
+          {t("Discard")}
         </Button>
       </div>
     )
@@ -106,7 +110,7 @@ export function TaskTimer({ taskId }: { taskId: string }) {
       onClick={() => save({ type: "start-timer", task: taskId })}
     >
       <Play aria-hidden />
-      Start timer
+      {t("Start timer")}
     </Button>
   )
 }

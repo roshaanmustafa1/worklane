@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
 import type { ReactNode } from "react"
 import type { Member } from "./model"
@@ -10,7 +11,7 @@ export const tones = {
 const labelTones = [
   "bg-emerald-700",
   "bg-blue-600",
-  "bg-violet-600",
+  "bg-blue-700",
   "bg-amber-700",
   "bg-rose-600",
   "bg-cyan-700",
@@ -60,6 +61,7 @@ export function Card({
   children: ReactNode
   className?: string
 }) {
+  const { t } = useTranslation()
   return (
     <section
       className={cn(
@@ -68,7 +70,7 @@ export function Card({
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 py-4">
-        <h2 className="font-semibold tracking-tight">{title}</h2>
+        <h2 className="font-semibold tracking-tight">{t(title)}</h2>
         {action}
       </div>
       {children}

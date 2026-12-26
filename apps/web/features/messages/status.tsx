@@ -1,29 +1,39 @@
-import type { ChatStatus } from "@worklane/api-contracts"
+import { translate } from "@/lib/i18n"
+import { currentLocale } from "@/lib/i18n"
+import type { ChatStatus } from "@trueteams/api-contracts"
 import type { Member } from "../dashboard/model"
 import { Avatar } from "../dashboard/shared"
+import { useTranslation } from "react-i18next"
 
 export type Presence = ChatStatus["presence"][string]
 
 /** "Online", or how long ago the person was last here. */
 export function statusText(presence: Presence | undefined) {
-  if (!presence) return "Offline"
-  if (presence.online) return "Online"
+  if (!presence) return translate("Offline")
+  if (presence.online) return translate("Online")
   const last = new Date(presence.lastActiveAt)
   const minutes = Math.max(
     1,
     Math.round((Date.now() - last.getTime()) / 60_000)
   )
-  if (minutes < 60) return "Active " + minutes + " min ago"
-  if (minutes < 24 * 60) return "Active " + Math.floor(minutes / 60) + " h ago"
-  if (minutes < 48 * 60) return "Active yesterday"
-  return (
-    "Active on " +
-    last.toLocaleDateString("en-US", { day: "numeric", month: "short" })
-  )
+  if (minutes < 60)
+    return translate("Active {{count}} min ago", { count: minutes })
+  if (minutes < 24 * 60)
+    return translate("Active {{count}} h ago", {
+      count: Math.floor(minutes / 60),
+    })
+  if (minutes < 48 * 60) return translate("Active yesterday")
+  return translate("Active on {{date}}", {
+    date: last.toLocaleDateString(currentLocale(), {
+      day: "numeric",
+      month: "short",
+    }),
+  })
 }
 
 /** The dot on a person's avatar: green when online, red when offline. */
 export function PresenceDot({ online }: { online: boolean }) {
+  const { t } = useTranslation()
   return (
     <span
       className={
@@ -31,13 +41,14 @@ export function PresenceDot({ online }: { online: boolean }) {
         (online ? "bg-emerald-500" : "bg-red-500")
       }
     >
-      <span className="sr-only">{online ? "Online" : "Offline"}</span>
+      <span className="sr-only">{online ? t("Online") : t("Offline")}</span>
     </span>
   )
 }
 
 /** Three bouncing dots while someone writes. */
 export function Typing({ member }: { member: Member }) {
+  const { t } = useTranslation()
   return (
     <div role="status" className="flex items-end gap-2.5">
       <Avatar member={member} />
@@ -54,7 +65,9 @@ export function Typing({ member }: { member: Member }) {
             />
           )
         )}
-        <span className="sr-only">{member.name} is typing</span>
+        <span className="sr-only">
+          {member.name} {t("is typing")}
+        </span>
       </span>
     </div>
   )

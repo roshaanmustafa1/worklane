@@ -1,4 +1,4 @@
-# Worklane security standards
+# TrueTeams security standards
 
 Status: **proposed baseline** (Category 01-C). Nothing here is enforced until the controls are implemented and the CI templates are activated.
 

@@ -8,11 +8,13 @@ import { addDays, daysBetween, formatDay, weekStart } from "../dashboard/dates"
 import { localDay } from "../dashboard/model"
 import { Empty } from "../dashboard/shared"
 import { ScheduleForm } from "./schedule-form"
+import { useTranslation } from "react-i18next"
 
 const bars = { success: "bg-success", info: "bg-info", warning: "bg-warning" }
 const short = { month: "short", day: "numeric" } as const
 
 export function TimelineView() {
+  const { t: tr } = useTranslation()
   const { data, open } = useWorkspace()
   const today = localDay()
   const [from, setFrom] = useState(() => addDays(weekStart(today), -7))
@@ -36,7 +38,7 @@ export function TimelineView() {
         <Button
           variant="outline"
           size="icon"
-          aria-label="Earlier dates"
+          aria-label={tr("Earlier dates")}
           onClick={() => setFrom(addDays(from, -7))}
         >
           <ChevronLeft />
@@ -45,12 +47,12 @@ export function TimelineView() {
           variant="outline"
           onClick={() => setFrom(addDays(weekStart(today), -7))}
         >
-          Today
+          {tr("Today")}
         </Button>
         <Button
           variant="outline"
           size="icon"
-          aria-label="Later dates"
+          aria-label={tr("Later dates")}
           onClick={() => setFrom(addDays(from, 7))}
         >
           <ChevronRight />
@@ -59,20 +61,20 @@ export function TimelineView() {
           {formatDay(from, short)} – {formatDay(to, short)}
         </h2>
         <Select
-          aria-label="Range"
+          aria-label={tr("Range")}
           value={String(length)}
           onChange={(e) => setLength(Number(e.target.value))}
         >
-          <option value="14">2 weeks</option>
-          <option value="28">4 weeks</option>
-          <option value="56">8 weeks</option>
+          <option value="14">{tr("2 weeks")}</option>
+          <option value="28">{tr("4 weeks")}</option>
+          <option value="56">{tr("8 weeks")}</option>
         </Select>
         <Select
-          aria-label="Project"
+          aria-label={tr("Project")}
           value={project}
           onChange={(e) => setProject(e.target.value)}
         >
-          <option value="">All active projects</option>
+          <option value="">{tr("All active projects")}</option>
           {data.projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -80,7 +82,9 @@ export function TimelineView() {
           ))}
         </Select>
       </div>
-      {!groups.length && <Empty>No tasks are scheduled in this range.</Empty>}
+      {!groups.length && (
+        <Empty>{tr("No tasks are scheduled in this range.")}</Empty>
+      )}
       {groups.map((group) => (
         <section
           key={group.project.id}
@@ -88,13 +92,13 @@ export function TimelineView() {
           className="rounded-2xl border bg-card px-4 pb-2 shadow-panel"
         >
           <h3 className="py-3 text-sm font-semibold">{group.project.name}</h3>
-          <ul>
+          <ul className="stagger">
             {group.tasks.map((task) => {
               const start = Math.max(0, daysBetween(from, task.start))
               const end = Math.min(length - 1, daysBetween(from, task.due))
               const dates =
                 formatDay(task.start, short) +
-                " to " +
+                tr(" to ") +
                 formatDay(task.due, short)
               return (
                 <li key={task.id} className="border-t py-2">
@@ -111,7 +115,11 @@ export function TimelineView() {
                     <button
                       className="relative h-7 cursor-pointer rounded-md bg-muted"
                       aria-expanded={editing === task.id}
-                      aria-label={"Edit dates of " + task.title + ", " + dates}
+                      aria-label={
+                        tr("Edit dates of {{name}}", { name: task.title }) +
+                        ", " +
+                        dates
+                      }
                       title={dates}
                       onClick={() =>
                         setEditing(editing === task.id ? "" : task.id)

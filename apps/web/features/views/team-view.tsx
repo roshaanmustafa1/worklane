@@ -6,18 +6,23 @@ import { useWorkspace } from "../dashboard/context"
 import { localDay } from "../dashboard/model"
 import { canManage, inviteRoles, roleName } from "../dashboard/modules"
 import { Avatar, Card, Empty } from "../dashboard/shared"
+import { MemberPerformance } from "./member-performance"
 import { RecordForm } from "./record-form"
+import { useTranslation } from "react-i18next"
 
 export function TeamView() {
+  const { t: tr } = useTranslation()
   const { data, open, save } = useWorkspace()
   const [expanded, setExpanded] = useState("")
   const [copied, setCopied] = useState("")
   const [uncopied, setUncopied] = useState("")
+  const [measured, setMeasured] = useState("")
+  const measuredMember = data.members.find((m) => m.id === measured)
   const manages = canManage(data.viewer.role)
   return (
     <>
-      <Card title="Members">
-        <ul>
+      <Card title={tr("Members")}>
+        <ul className="stagger">
           {data.members.map((member) => {
             const tasks = data.tasks.filter(
               (t) => assigneesOf(t).includes(member.id) && !t.done
@@ -31,20 +36,32 @@ export function TeamView() {
                   <div className="min-w-0 flex-1">
                     <p className="font-medium wrap-anywhere">{member.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {roleName(member.role)}
-                      {connected ? "" : " · Active (demo)"}
+                      {tr(roleName(member.role))}
+                      {connected ? "" : tr(" · Active (demo)")}
                     </p>
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    {tasks.length} open · {overdue} overdue
+                    {tasks.length} {tr("open ·")} {overdue} {tr("overdue")}
                   </span>
+                  {(manages || member.id === data.viewer.id) && (
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      aria-label={tr("Performance of {{name}}", {
+                        name: member.name,
+                      })}
+                      onClick={() => setMeasured(member.id)}
+                    >
+                      {tr("Performance")}
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     size="xs"
                     aria-expanded={shown}
                     onClick={() => setExpanded(shown ? "" : member.id)}
                   >
-                    {shown ? "Hide tasks" : "View tasks"}
+                    {shown ? tr("Hide tasks") : tr("View tasks")}
                   </Button>
                 </div>
                 {shown && (
@@ -60,7 +77,9 @@ export function TeamView() {
                       </li>
                     ))}
                     {!tasks.length && (
-                      <li className="text-muted-foreground">No open tasks.</li>
+                      <li className="text-muted-foreground">
+                        {tr("No open tasks.")}
+                      </li>
                     )}
                   </ul>
                 )}
@@ -69,17 +88,25 @@ export function TeamView() {
           })}
         </ul>
       </Card>
+      {measuredMember && (
+        <MemberPerformance
+          member={measuredMember}
+          onClose={() => setMeasured("")}
+        />
+      )}
       {manages && (
-        <section aria-label="Invite people" className="space-y-2">
-          <h2 className="font-semibold">Invite people</h2>
+        <section aria-label={tr("Invite people")} className="space-y-2">
+          <h2 className="font-semibold">{tr("Invite people")}</h2>
           <p className="text-sm text-muted-foreground">
             {connected
-              ? "The person signs up with this email, then opens the invitation link."
-              : "Demo only: no email is sent and no access is granted."}
+              ? tr(
+                  "The person signs up with this email, then opens the invitation link."
+                )
+              : tr("Demo only: no email is sent and no access is granted.")}
           </p>
           <RecordForm
-            label="Invite a person"
-            submitLabel="Add pending invitation"
+            label={tr("Invite a person")}
+            submitLabel={tr("Add pending invitation")}
             fields={[
               {
                 name: "email",
@@ -94,7 +121,7 @@ export function TeamView() {
                 type: "select",
                 options: inviteRoles.map((r) => ({
                   value: r,
-                  label: roleName(r),
+                  label: tr(roleName(r)),
                 })),
                 value: "Member",
               },
@@ -107,8 +134,8 @@ export function TeamView() {
           />
         </section>
       )}
-      <Card title="Pending invitations">
-        <ul>
+      <Card title={tr("Pending invitations")}>
+        <ul className="stagger">
           {data.invitations.map((invitation) => (
             <li
               key={invitation.id}
@@ -118,16 +145,18 @@ export function TeamView() {
                 {invitation.email}
               </span>
               <span className="text-xs text-muted-foreground">
-                {roleName(invitation.role)} ·{" "}
+                {tr(roleName(invitation.role))} ·{" "}
                 {invitation.expired
-                  ? "Expired. Invite again to send a new link."
-                  : "Pending"}
+                  ? tr("Expired. Invite again to send a new link.")
+                  : tr("Pending")}
               </span>
               {connected && !invitation.expired && (
                 <Button
                   variant="outline"
                   size="xs"
-                  aria-label={"Copy invitation link for " + invitation.email}
+                  aria-label={tr("Copy invitation link for {{email}}", {
+                    email: invitation.email,
+                  })}
                   onClick={async () => {
                     const link =
                       location.origin +
@@ -142,17 +171,21 @@ export function TeamView() {
                     }
                   }}
                 >
-                  {copied === invitation.id ? "Copied" : "Copy link"}
+                  {copied === invitation.id ? tr("Copied") : tr("Copy link")}
                 </Button>
               )}
               <Button
                 variant="destructive"
                 size="xs"
-                aria-label={"Revoke invitation for " + invitation.email}
+                aria-label={tr("Revoke invitation for {{email}}", {
+                  email: invitation.email,
+                })}
                 onClick={() => {
                   if (
                     window.confirm(
-                      "Revoke the invitation for " + invitation.email + "?"
+                      tr("Revoke the invitation for {{email}}?", {
+                        email: invitation.email,
+                      })
                     )
                   )
                     save({
@@ -162,21 +195,21 @@ export function TeamView() {
                     })
                 }}
               >
-                Revoke
+                {tr("Revoke")}
               </Button>
             </li>
           ))}
         </ul>
         {uncopied && (
           <p role="alert" className="text-sm wrap-anywhere select-all">
-            Could not copy. Copy this link yourself: {uncopied}
+            {tr("Could not copy. Copy this link yourself:")} {uncopied}
           </p>
         )}
         {!data.invitations.length && (
           <Empty>
             {connected && !manages
-              ? "Only owners and admins can see invitations."
-              : "No pending invitations."}
+              ? tr("Only owners and admins can see invitations.")
+              : tr("No pending invitations.")}
           </Empty>
         )}
       </Card>

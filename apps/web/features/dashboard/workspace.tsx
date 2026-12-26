@@ -8,7 +8,7 @@ import {
 } from "react"
 import { useSearchParams } from "next/navigation"
 import { useToast } from "@/components/ui/toast"
-import { Skeleton } from "@/components/ui/skeleton"
+import { SessionSplash, WorkspaceSkeleton } from "./skeletons"
 import { Button } from "@/components/ui/button"
 import type { Chat } from "../messages/data"
 import { WorkspaceContext, type View } from "./context"
@@ -27,10 +27,14 @@ import { canonicalize, panelFromParams, showPanel, showView } from "./routing"
 import { AppShell } from "./layout/app-shell"
 import { DashboardContent } from "./dashboard-content"
 import { Panels } from "./panels/panels"
+import { useTranslation } from "react-i18next"
+
+// The board's outline is only promised once there is a session to load it for.
+const Waiting = connected ? SessionSplash : WorkspaceSkeleton
 
 export function WorkspaceApp() {
   return (
-    <Suspense fallback={<LoadingWorkspace />}>
+    <Suspense fallback={<Waiting />}>
       <WorkspaceRoute />
     </Suspense>
   )
@@ -40,6 +44,7 @@ export function WorkspaceApp() {
 let lastView = ""
 
 function WorkspaceRoute() {
+  const { t: tr } = useTranslation()
   const params = useSearchParams()
   // Saved workspaces exist only in the browser, so the server and the first
   // client render both show the loading state.
@@ -77,11 +82,11 @@ function WorkspaceRoute() {
   if (status === "failed")
     return (
       <main className="space-y-4 p-10">
-        <p role="alert">Could not reach the server.</p>
-        <Button onClick={() => location.reload()}>Retry</Button>
+        <p role="alert">{tr("Could not reach the server.")}</p>
+        <Button onClick={() => location.reload()}>{tr("Retry")}</Button>
       </main>
     )
-  if (!inBrowser || status === "connecting") return <LoadingWorkspace />
+  if (!inBrowser || status === "connecting") return <Waiting />
   if (!workspace)
     return connected ? (
       <FirstWorkspace
@@ -92,7 +97,7 @@ function WorkspaceRoute() {
         }}
       />
     ) : (
-      <LoadingWorkspace />
+      <WorkspaceSkeleton />
     )
   return (
     <Workspace
@@ -118,6 +123,7 @@ function Workspace({
   refresh: () => void
   switchTo: (id: string) => void
 }) {
+  const { t: tr } = useTranslation()
   const [data, setData] = useState<Dashboard>()
   const [error, setError] = useState(false)
   const [chat, setChat] = useState<Chat | "new">()
@@ -178,7 +184,7 @@ function Workspace({
   }, [id, workspaceName, viewName, panelId, editing, params])
   useEffect(() => {
     if (!workspaceName) return
-    document.title = viewName + " · " + workspaceName + " | Worklane"
+    document.title = tr(viewName) + " · " + workspaceName + " | TrueTeams"
     const next = id + "/" + viewName
     const changed = lastView !== "" && lastView !== next
     lastView = next
@@ -190,7 +196,7 @@ function Workspace({
       100
     )
     return () => clearTimeout(timer)
-  }, [id, viewName, workspaceName])
+  }, [id, viewName, workspaceName, tr])
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !panel) {
@@ -270,30 +276,34 @@ function Workspace({
       <main className="space-y-4 p-10">
         <p role="alert">
           {connected
-            ? "Unable to load this workspace. Check your connection and retry."
-            : "Unable to load the demo. The data saved in this browser could not be read. Retry, or reset this workspace to the sample data."}
+            ? tr(
+                "Unable to load this workspace. Check your connection and retry."
+              )
+            : tr(
+                "Unable to load the demo. The data saved in this browser could not be read. Retry, or reset this workspace to the sample data."
+              )}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => location.reload()}>Retry</Button>
+          <Button onClick={() => location.reload()}>{tr("Retry")}</Button>
           {!connected && (
             <Button
               variant="outline"
               onClick={() => provider.reset(id).then(() => location.reload())}
             >
-              Reset demo data
+              {tr("Reset demo data")}
             </Button>
           )}
           {workspaces
             .filter((w) => w.id !== id)
             .map((w) => (
               <Button key={w.id} variant="ghost" onClick={() => switchTo(w.id)}>
-                Open {w.name}
+                {tr("Open")} {w.name}
               </Button>
             ))}
         </div>
       </main>
     )
-  if (!data) return <LoadingWorkspace />
+  if (!data) return <WorkspaceSkeleton />
   return (
     <WorkspaceContext.Provider
       value={{
@@ -322,20 +332,5 @@ function Workspace({
       </AppShell>
       <Panels />
     </WorkspaceContext.Provider>
-  )
-}
-function LoadingWorkspace() {
-  return (
-    <main
-      aria-busy="true"
-      aria-label="Loading workspace"
-      className="space-y-6 p-8"
-    >
-      <p role="status" className="sr-only">
-        Loading workspace…
-      </p>
-      <Skeleton className="h-12 w-60" />
-      <Skeleton className="h-64" />
-    </main>
   )
 }

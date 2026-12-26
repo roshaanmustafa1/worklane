@@ -7,7 +7,7 @@ import type {
   SubtaskRecord,
   TaskAttachmentRecord,
   TaskRecord,
-} from "@worklane/api-contracts"
+} from "@trueteams/api-contracts"
 import {
   fromDay,
   inWorkspace,
@@ -96,6 +96,7 @@ export class PrismaWorkRepository implements WorkRepository {
       description: row.description,
       accent: row.accent as ProjectRecord["accent"],
       lists: row.lists,
+      listOwners: row.listOwners as Record<string, string>,
       memberIds: row.memberIds,
       archived: row.archived,
     }))
@@ -108,6 +109,22 @@ export class PrismaWorkRepository implements WorkRepository {
         update: data,
       })
     )
+  }
+  async changeList(
+    { id, workspaceId, ...data }: ProjectRecord,
+    from: string,
+    to: string
+  ) {
+    await this.in(workspaceId, async (tx) => {
+      await tx.project.updateMany({
+        where: { id, tenantId: workspaceId },
+        data,
+      })
+      await tx.task.updateMany({
+        where: { tenantId: workspaceId, projectId: id, stage: from },
+        data: { stage: to, version: { increment: 1 } },
+      })
+    })
   }
   async deleteProject(workspaceId: string, id: string) {
     await this.in(workspaceId, (tx) =>
@@ -160,6 +177,18 @@ export class PrismaWorkRepository implements WorkRepository {
         UPDATE tasks SET position = ordered.position
         FROM unnest(${ids}::uuid[]) WITH ORDINALITY AS ordered(id, position)
         WHERE tasks.id = ordered.id`
+    })
+  }
+
+  async deleteTask(workspaceId: string, id: string) {
+    await this.in(workspaceId, async (tx) => {
+      // Issues and timers do not cascade; the rest goes with the task.
+      await tx.issue.updateMany({
+        where: { tenantId: workspaceId, taskId: id },
+        data: { taskId: null, version: { increment: 1 } },
+      })
+      await tx.timer.deleteMany({ where: { workspaceId, taskId: id } })
+      await tx.task.deleteMany({ where: { id, tenantId: workspaceId } })
     })
   }
 
@@ -282,6 +311,8 @@ export class PrismaWorkRepository implements WorkRepository {
       actorId: row.actorId,
       action: row.action as ActivityRecord["action"],
       createdAt: row.createdAt.toISOString(),
+      ...(row.toStage && { toStage: row.toStage }),
+      ...(row.toDue && { toDue: row.toDue.toISOString().slice(0, 10) }),
     }))
   }
   async addActivity(entries: ActivityRecord[]) {
@@ -289,10 +320,14 @@ export class PrismaWorkRepository implements WorkRepository {
     if (!workspaceId) return
     await this.in(workspaceId, (tx) =>
       tx.activity.createMany({
-        data: entries.map(({ workspaceId: tenantId, ...entry }) => ({
-          ...entry,
-          tenantId,
-        })),
+        data: entries.map(
+          ({ workspaceId: tenantId, fromDue, toDue, ...entry }) => ({
+            ...entry,
+            tenantId,
+            fromDue: fromDue ? new Date(fromDue) : null,
+            toDue: toDue ? new Date(toDue) : null,
+          })
+        ),
       })
     )
   }

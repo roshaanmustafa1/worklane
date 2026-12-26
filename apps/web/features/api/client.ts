@@ -1,3 +1,4 @@
+import { isPreview } from "../preview/mode"
 import { ValidationError } from "../dashboard/data/errors"
 
 /** Without this the app runs on browser-only demo data. */
@@ -5,7 +6,7 @@ export const apiUrl = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(
   /\/+$/,
   ""
 )
-export const connected = Boolean(apiUrl)
+export const connected = Boolean(apiUrl) && !isPreview
 
 /** A failed request; its message is safe to show. */
 export class ApiRequestError extends ValidationError {

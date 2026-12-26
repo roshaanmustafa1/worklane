@@ -8,7 +8,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# Worklane
+# TrueTeams
 
 Commercial multi-tenant project and team collaboration SaaS. Deliver web frontend first, backend business logic second, native mobile third.
 

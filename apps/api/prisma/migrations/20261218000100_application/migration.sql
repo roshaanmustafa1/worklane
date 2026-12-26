@@ -230,4 +230,4 @@ SELECT app.enable_tenant_rls(t::regclass) FROM unnest(ARRAY[
 ]) AS t;
 
 -- The reporting role must never read password hashes or session tokens.
-REVOKE SELECT ON accounts, sessions, verifications FROM worklane_readonly;
+REVOKE SELECT ON accounts, sessions, verifications FROM trueteams_readonly;

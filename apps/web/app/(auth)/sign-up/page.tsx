@@ -1,7 +1,7 @@
 import { AuthCard } from "@/features/auth/auth-card"
 import { AuthForm } from "@/features/auth/auth-form"
 
-export const metadata = { title: "Create account | Worklane" }
+export const metadata = { title: "Create account | TrueTeams" }
 
 export default function Page() {
   return (

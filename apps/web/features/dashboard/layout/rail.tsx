@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { useTheme } from "next-themes"
 import {
   Activity,
   Bug,
@@ -7,7 +8,9 @@ import {
   FileText,
   FolderKanban,
   LogOut,
+  Moon,
   Palette,
+  Sun,
   Users,
 } from "lucide-react"
 import {
@@ -19,9 +22,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { SideHint } from "@/components/ui/side-hint"
+import { changeTheme } from "@/lib/theme-transition"
 import { cn } from "@/lib/utils"
 import { connected, signOut } from "../../api/client"
 import { useWorkspace } from "../context"
+import { useTranslation } from "react-i18next"
 
 const navigation = [
   ["Kanban board", Columns2],
@@ -40,7 +45,9 @@ const active =
   "text-primary before:absolute before:inset-y-1 before:start-0 before:w-1 before:rounded-e-full before:bg-primary"
 
 export function Rail({ close }: { close: () => void }) {
+  const { t } = useTranslation()
   const { data, workspaces, switchTo, navigate, view } = useWorkspace()
+  const { resolvedTheme, setTheme } = useTheme()
   const current =
     typeof view === "object" || taskTabs.includes(view) ? "Kanban board" : view
   return (
@@ -48,7 +55,7 @@ export function Rail({ close }: { close: () => void }) {
       <DropdownMenu>
         <SideHint label={data.workspace.name}>
           <DropdownMenuTrigger
-            aria-label={"Workspace: " + data.workspace.name}
+            aria-label={t("Workspace: {{name}}", { name: data.workspace.name })}
             className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl bg-primary text-base font-semibold text-primary-foreground focus-visible:outline-ring"
           >
             {data.workspace.name[0]}
@@ -56,7 +63,7 @@ export function Rail({ close }: { close: () => void }) {
         </SideHint>
         <DropdownMenuContent>
           <DropdownMenuRadioGroup
-            aria-label="Switch workspace"
+            aria-label={t("Switch workspace")}
             value={data.workspace.id}
             onValueChange={(id) => {
               close()
@@ -75,16 +82,16 @@ export function Rail({ close }: { close: () => void }) {
               navigate("Settings")
             }}
           >
-            New or manage workspaces
+            {t("New or manage workspaces")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <nav aria-label="Workspace" className="w-full space-y-1">
+      <nav aria-label={t("Workspace")} className="w-full space-y-1">
         {navigation.map(([label, Icon]) => (
-          <SideHint key={label} label={label}>
+          <SideHint key={label} label={t(label)}>
             <button
               type="button"
-              aria-label={label}
+              aria-label={t(label)}
               aria-current={current === label ? "page" : undefined}
               className={cn(item, current === label && active)}
               onClick={() => {
@@ -98,20 +105,37 @@ export function Rail({ close }: { close: () => void }) {
         ))}
       </nav>
       <div className="mt-auto w-full space-y-1">
-        <SideHint label="Design system">
+        <SideHint label={t("Design system")}>
           <Link
             href="/design-system"
-            aria-label="Design system"
+            aria-label={t("Design system")}
             className={item}
           >
             <Palette className="size-4.5" />
           </Link>
         </SideHint>
+        <SideHint label={t("Switch between light and dark")}>
+          <button
+            type="button"
+            aria-label={t("Switch between light and dark")}
+            className={item}
+            onClick={(event) =>
+              changeTheme(
+                setTheme,
+                resolvedTheme === "dark" ? "light" : "dark",
+                event.currentTarget
+              )
+            }
+          >
+            <Moon className="size-4.5 dark:hidden" aria-hidden />
+            <Sun className="hidden size-4.5 dark:block" aria-hidden />
+          </button>
+        </SideHint>
         {connected && (
-          <SideHint label="Sign out">
+          <SideHint label={t("Sign out")}>
             <button
               type="button"
-              aria-label="Sign out"
+              aria-label={t("Sign out")}
               className={item}
               onClick={() => signOut()}
             >

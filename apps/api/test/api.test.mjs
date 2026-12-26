@@ -512,6 +512,58 @@ test("accounts, roles, tenancy, work and records", async () => {
   const move = ws + "/tasks/" + placed.data.id + "/move"
   assert.equal((await call(owner, "POST", move, { stage: "Nope" })).status, 400)
   assert.equal((await call(owner, "POST", move, { stage: "Done" })).status, 200)
+
+  // Renaming or deleting a list moves its cards, so none are lost.
+  {
+    const made = await call(owner, "POST", ws + "/projects", { name: "Moves" })
+    const url = ws + "/projects/" + made.data.id + "/lists"
+    const first = await call(owner, "POST", url, { name: "QA" })
+    assert.equal(first.data.listOwners.QA, owner.id)
+    const item = await call(owner, "POST", ws + "/tasks", {
+      title: "Listed",
+      projectId: made.data.id,
+      assigneeId: owner.id,
+      due: "2027-01-10",
+      stage: "QA",
+    })
+    assert.equal(item.status, 201, JSON.stringify(item.data))
+    const names = { name: "QA", newName: "Testing" }
+    assert.equal((await call(viewer, "PATCH", url, names)).status, 403)
+    const renamed = await call(owner, "PATCH", url, names)
+    assert.deepEqual(renamed.data.listOwners, { Testing: owner.id })
+    const path = ws + "/tasks/" + item.data.id
+    assert.equal((await call(owner, "GET", path)).data.stage, "Testing")
+    const gone = await call(owner, "POST", url + "/delete", { name: "Testing" })
+    assert.deepEqual(gone.data.lists, [])
+    assert.equal((await call(owner, "GET", path)).data.stage, "To do")
+  }
+
+  // Owners see anyone's performance; others only their own.
+  {
+    const url = ws + "/performance/" + owner.id
+    const query = "?today=2027-01-20&offset=0"
+    assert.equal((await call(viewer, "GET", url + query)).status, 403)
+    assert.equal((await call(owner, "GET", url)).status, 400)
+    const report = await call(owner, "GET", url + query)
+    assert.equal(report.status, 200, JSON.stringify(report.data))
+    assert.ok(report.data.completed.includes(placed.data.id))
+    // Finished before its due date.
+    assert.ok(!report.data.late.includes(placed.data.id))
+
+    // A date the app filled in is not held against anyone.
+    const auto = await call(owner, "POST", ws + "/tasks", {
+      title: "No date picked",
+      projectId: card.projectId,
+      assigneeId: owner.id,
+      due: "2020-01-01",
+      dueDefaulted: true,
+      stage: "Done",
+    })
+    assert.equal(auto.status, 201, JSON.stringify(auto.data))
+    const again = await call(owner, "GET", url + query)
+    assert.ok(again.data.undated.includes(auto.data.id))
+    assert.ok(!again.data.late.includes(auto.data.id))
+  }
 })
 
 test("repeated sign-ins are limited even with a forged address", async () => {
@@ -523,7 +575,7 @@ test("repeated sign-ins are limited even with a forged address", async () => {
         "content-type": "application/json",
         origin: APP,
         "x-forwarded-for": "203.0.113." + i,
-        "x-worklane-client-ip": "203.0.113." + i,
+        "x-trueteams-client-ip": "203.0.113." + i,
       },
       body: JSON.stringify({
         email: address("owner"),

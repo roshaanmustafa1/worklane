@@ -2,7 +2,7 @@
 import { Reveal } from "@/components/ui/reveal"
 import { useRef, useState, useEffect } from "react"
 import { useWorkspace } from "../dashboard/context"
-import { stagesOf } from "../dashboard/model"
+import { canChangeList, stagesOf } from "../dashboard/model"
 import { canManage } from "../dashboard/modules"
 import { BoardColumn, type Editor } from "./board-column"
 import { BoardToolbar } from "./board-toolbar"
@@ -10,6 +10,7 @@ import { BoardDrag, type Move } from "./board-drag"
 import { AddList } from "./add-list"
 import { changeTask } from "../dashboard/data/task-fields"
 import { defaults, filterTasks, type Filters } from "./filters"
+import { useTranslation } from "react-i18next"
 
 export function KanbanBoard({
   project,
@@ -25,6 +26,7 @@ export function KanbanBoard({
   filters: Filters
   onFilters: (filters: Filters) => void
 }) {
+  const { t: tr } = useTranslation()
   const { data } = useWorkspace()
   const [editor, setEditor] = useState<Editor>(null)
   const [dirty, setDirty] = useState(false)
@@ -55,6 +57,17 @@ export function KanbanBoard({
       name !== "owner" && filters[name as keyof typeof defaults] !== value
   )
   const manual = filters.sort === "Manual"
+  // Only where one project on screen has the list, so it is clear whose it is.
+  function listProject(stage: string) {
+    const holders = boardProjects.filter((p) => p.lists?.includes(stage))
+    const [only] = holders
+    return !archived &&
+      holders.length === 1 &&
+      only &&
+      canChangeList(data.viewer, only, stage)
+      ? only.id
+      : undefined
+  }
   // The board reaches the bottom of the screen, 20px short of its edge. What
   // is above it changes with the filters and the window, so it is measured.
   useEffect(() => {
@@ -79,7 +92,8 @@ export function KanbanBoard({
   }, [])
   function openEditor(next: Editor) {
     if (editor?.stage === next?.stage) return
-    if (dirty && !window.confirm("Discard the unsaved card changes?")) return
+    if (dirty && !window.confirm(tr("Discard the unsaved card changes?")))
+      return
     setDirty(false)
     setEditor(next)
   }
@@ -94,7 +108,7 @@ export function KanbanBoard({
     <>
       <p id="board-status" role="status" className="sr-only" />
       <p role="status" className="sr-only">
-        {tasks.length} {tasks.length === 1 ? "card" : "cards"} shown
+        {tasks.length} {tasks.length === 1 ? "card" : "cards"} {tr("shown")}
       </p>
       <Reveal open={filtering || filtered}>
         <BoardToolbar
@@ -105,8 +119,10 @@ export function KanbanBoard({
       </Reveal>
       {!manual && (
         <p className="text-xs text-muted-foreground">
-          Cards are sorted by {filters.sort.toLowerCase()}. Select Manual to
-          reorder within a column.
+          {tr(
+            "Cards are sorted by {{sort}}. Select Manual to reorder within a column.",
+            { sort: tr(filters.sort) }
+          )}
         </p>
       )}
       <BoardDrag manual={manual} board={board}>
@@ -116,7 +132,7 @@ export function KanbanBoard({
             // relative keeps absolutely positioned labels inside the scroller.
             // No margin below: the parent spaces its children, and the drag
             // library renders hidden ones after the board.
-            className="board-scroll relative !mb-0 grid min-h-80 grid-flow-col grid-rows-[minmax(0,1fr)] gap-3 overflow-x-auto pb-2.5"
+            className="board-scroll stagger relative !mb-0 grid min-h-80 grid-flow-col grid-rows-[minmax(0,1fr)] gap-3 overflow-x-auto pb-2.5"
             // Each list is a quarter of the board, so the four default ones
             // fill it. Further lists keep that width and scroll sideways.
             style={{
@@ -130,7 +146,7 @@ export function KanbanBoard({
                 (adds ? " auto" : ""),
             }}
             role="region"
-            aria-label="Task board"
+            aria-label={tr("Task board")}
             tabIndex={0}
           >
             {stages.map((stage) => (
@@ -146,6 +162,7 @@ export function KanbanBoard({
                 }
                 owner={applied.owner}
                 archived={archived}
+                listProject={listProject(stage)}
                 manual={manual}
                 editor={editor}
                 setEditor={openEditor}

@@ -122,6 +122,7 @@ model Project {
   archived    Boolean @default(false)
   memberIds   String[] @default([]) @map("member_ids") @db.Uuid
   lists       String[] @default([])
+  listOwners  Json     @default("{}") @map("list_owners")
 
   @@map("projects")
 }
@@ -176,6 +177,10 @@ model Activity {
   actorId   String   @map("actor_id") @db.Uuid
   action    String
   createdAt DateTime @map("created_at") @db.Timestamptz(3)
+  fromStage String?   @map("from_stage")
+  toStage   String?   @map("to_stage")
+  fromDue   DateTime? @map("from_due") @db.Date
+  toDue     DateTime? @map("to_due") @db.Date
 
   @@map("activities")
 }

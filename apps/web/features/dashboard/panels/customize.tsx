@@ -2,7 +2,9 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { useWorkspace } from "../context"
 import { widgets } from "../model"
+import { useTranslation } from "react-i18next"
 export function Customize() {
+  const { t } = useTranslation()
   const { data, save, open } = useWorkspace()
   const [hidden, setHidden] = useState(data.hidden)
   const [error, setError] = useState("")
@@ -22,7 +24,7 @@ export function Customize() {
               )
             }
           />
-          {w}
+          {t(w)}
         </label>
       ))}
       {error && (
@@ -32,7 +34,7 @@ export function Customize() {
       )}
       <div className="flex justify-end gap-2 pt-3">
         <Button variant="ghost" onClick={() => setHidden([])}>
-          Show all
+          {t("Show all")}
         </Button>
         <Button
           disabled={hidden.length === widgets.length}
@@ -42,7 +44,7 @@ export function Customize() {
             else open(null)
           }}
         >
-          Save layout
+          {t("Save layout")}
         </Button>
       </div>
     </div>

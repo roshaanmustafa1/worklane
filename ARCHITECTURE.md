@@ -1,4 +1,4 @@
-# Worklane Architecture
+# TrueTeams Architecture
 
 ## Implemented foundation
 

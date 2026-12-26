@@ -5,10 +5,13 @@ import { Select } from "@/components/ui/select"
 import { useToast } from "@/components/ui/toast"
 import { useWorkspace } from "../context"
 import { localDay } from "../model"
+import { useTranslation } from "react-i18next"
 
 export function AddTask() {
+  const { t } = useTranslation()
   const { view, data, save, open } = useWorkspace()
   const [title, setTitle] = useState("")
+  const [dated, setDated] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
   const toast = useToast()
@@ -30,6 +33,7 @@ export function AddTask() {
           labels: [],
           project: String(values.get("project") ?? ""),
           due: String(values.get("due") ?? ""),
+          dueDefaulted: !dated,
         },
       },
       true
@@ -45,23 +49,23 @@ export function AddTask() {
   if (!projects.length)
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        Create a project before adding tasks.
+        {t("Create a project before adding tasks.")}
       </p>
     )
   return (
     <form className="grid gap-4 text-sm" onSubmit={submit}>
       <label className="grid gap-2">
-        Task name
+        {t("Task name")}
         <Input
           required
           maxLength={120}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="What needs to be done?"
+          placeholder={t("What needs to be done?")}
         />
       </label>
       <label className="grid gap-2">
-        Project
+        {t("Project")}
         <Select
           name="project"
           defaultValue={
@@ -78,8 +82,14 @@ export function AddTask() {
         </Select>
       </label>
       <label className="grid min-w-0 gap-2">
-        Due date
-        <Input name="due" type="date" required defaultValue={localDay()} />
+        {t("Due date")}
+        <Input
+          name="due"
+          type="date"
+          required
+          defaultValue={localDay()}
+          onChange={() => setDated(true)}
+        />
       </label>
       {error && (
         <p role="alert" className="text-destructive">
@@ -87,7 +97,7 @@ export function AddTask() {
         </p>
       )}
       <Button type="submit" disabled={pending || !title.trim()}>
-        Create task
+        {t("Create task")}
       </Button>
     </form>
   )

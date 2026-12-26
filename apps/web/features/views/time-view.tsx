@@ -9,8 +9,10 @@ import { formatMinutes, type TimeEntry } from "../dashboard/modules"
 import { Card, Empty } from "../dashboard/shared"
 import { RecordForm } from "./record-form"
 import { TaskTimer } from "./timer"
+import { useTranslation } from "react-i18next"
 
 export function TimeView() {
+  const { t: tr } = useTranslation()
   const { data, save } = useWorkspace()
   const [week, setWeek] = useState(() => weekStart(localDay()))
   const [editing, setEditing] = useState("")
@@ -29,13 +31,14 @@ export function TimeView() {
       minutes: total(entries.filter((e) => task(e.task)?.project === p.id)),
     }))
     .filter((p) => p.minutes)
-  if (!data.tasks.length) return <Empty>Add a task before tracking time.</Empty>
+  if (!data.tasks.length)
+    return <Empty>{tr("Add a task before tracking time.")}</Empty>
   function form(entry?: TimeEntry) {
     return (
       <RecordForm
         key={entry?.id ?? "new"}
-        label={entry ? "Edit time entry" : "Add time manually"}
-        submitLabel={entry ? "Save entry" : "Add time"}
+        label={entry ? tr("Edit time entry") : tr("Add time manually")}
+        submitLabel={entry ? tr("Save entry") : tr("Add time")}
         {...(entry
           ? { cancel: () => setEditing(""), done: () => setEditing("") }
           : {})}
@@ -83,11 +86,11 @@ export function TimeView() {
   }
   return (
     <>
-      <Card title="Timer">
+      <Card title={tr("Timer")}>
         <div className="flex flex-wrap items-center gap-3 border-t py-3">
           <div className="min-w-0 flex-1 basis-60">
             <Select
-              aria-label="Timer task"
+              aria-label={tr("Timer task")}
               value={activeTask}
               disabled={Boolean(data.timer)}
               onChange={(e) => setTimerTask(e.target.value)}
@@ -107,7 +110,7 @@ export function TimeView() {
         <Button
           variant="outline"
           size="icon"
-          aria-label="Previous week"
+          aria-label={tr("Previous week")}
           onClick={() => setWeek(addDays(week, -7))}
         >
           <ChevronLeft />
@@ -116,18 +119,19 @@ export function TimeView() {
           variant="outline"
           onClick={() => setWeek(weekStart(localDay()))}
         >
-          This week
+          {tr("This week")}
         </Button>
         <Button
           variant="outline"
           size="icon"
-          aria-label="Next week"
+          aria-label={tr("Next week")}
           onClick={() => setWeek(addDays(week, 7))}
         >
           <ChevronRight />
         </Button>
         <p role="status" className="font-semibold">
-          Week of {formatDay(week, { month: "short", day: "numeric" })}:{" "}
+          {tr("Week of ")}
+          {formatDay(week, { month: "short", day: "numeric" })}:{" "}
           {formatMinutes(total(entries))}
         </p>
       </div>
@@ -136,7 +140,7 @@ export function TimeView() {
           ? byProject
               .map((p) => p.name + " " + formatMinutes(p.minutes))
               .join(" · ")
-          : "No time recorded this week."}
+          : tr("No time recorded this week.")}
       </p>
       {days.map((day) => {
         const list = entries.filter((e) => e.day === day)
@@ -155,7 +159,7 @@ export function TimeView() {
               </span>
             }
           >
-            <ul>
+            <ul className="stagger">
               {list.map((entry) => (
                 <li key={entry.id} className="border-t py-3 text-sm">
                   {editing === entry.id ? (
@@ -178,13 +182,13 @@ export function TimeView() {
                         size="xs"
                         onClick={() => setEditing(entry.id)}
                       >
-                        Edit
+                        {tr("Edit")}
                       </Button>
                       <Button
                         variant="destructive"
                         size="xs"
                         onClick={() => {
-                          if (window.confirm("Delete this time entry?"))
+                          if (window.confirm(tr("Delete this time entry?")))
                             void save({
                               type: "remove",
                               collection: "timeEntries",
@@ -192,7 +196,7 @@ export function TimeView() {
                             })
                         }}
                       >
-                        Delete
+                        {tr("Delete")}
                       </Button>
                     </div>
                   )}

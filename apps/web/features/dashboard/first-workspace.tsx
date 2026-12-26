@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { signOut } from "../api/client"
 import { saveErrorMessage } from "./data/errors"
+import { useTranslation } from "react-i18next"
 
 /** Shown to a signed-in person who belongs to no workspace yet. */
 export function FirstWorkspace({
@@ -10,6 +11,7 @@ export function FirstWorkspace({
 }: {
   create: (name: string) => Promise<void>
 }) {
+  const { t } = useTranslation()
   const [name, setName] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -27,15 +29,16 @@ export function FirstWorkspace({
   return (
     <main className="mx-auto max-w-sm space-y-4 p-8">
       <h1 className="text-2xl font-semibold tracking-tight">
-        Create your workspace
+        {t("Create your workspace")}
       </h1>
       <p className="text-sm text-muted-foreground">
-        Your projects and tasks live in a workspace. If you were invited, open
-        the invitation link instead.
+        {t(
+          "Your projects and tasks live in a workspace. If you were invited, open the invitation link instead."
+        )}
       </p>
       <form onSubmit={submit} className="space-y-3">
         <label className="grid gap-1.5 text-sm font-medium">
-          Workspace name
+          {t("Workspace name")}
           <Input
             required
             maxLength={60}
@@ -49,11 +52,11 @@ export function FirstWorkspace({
           </p>
         )}
         <Button type="submit" disabled={busy || !name.trim()}>
-          Create workspace
+          {t("Create workspace")}
         </Button>
       </form>
       <Button variant="ghost" onClick={() => signOut()}>
-        Sign out
+        {t("Sign out")}
       </Button>
     </main>
   )

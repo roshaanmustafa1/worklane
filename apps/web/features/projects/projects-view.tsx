@@ -8,13 +8,20 @@ import type { Project } from "../dashboard/model"
 import { canManage } from "../dashboard/modules"
 import { Card, Empty, tones } from "../dashboard/shared"
 import { accentNames, ProjectForm } from "./project-form"
+import { useTranslation } from "react-i18next"
 
 function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
+  const { t: tr } = useTranslation()
   const { data, save, navigate } = useWorkspace()
   const tasks = data.tasks.filter((t) => t.project === project.id)
   const done = tasks.filter((t) => t.done).length
   async function remove() {
-    if (!window.confirm('Delete the project "' + project.name + '"?')) return
+    if (
+      !window.confirm(
+        tr('Delete the project "{{name}}"?', { name: project.name })
+      )
+    )
+      return
     await save({ type: "delete-project", id: project.id })
     requestAnimationFrame(() => {
       // The row is gone after a successful delete, so focus needs a new home.
@@ -38,12 +45,12 @@ function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
         )}
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className={cn("rounded-md px-1.5", tones[project.accent])}>
-            {accentNames[project.accent]}
+            {tr(accentNames[project.accent])}
           </span>
-          {done} of {tasks.length} tasks done
+          {done} {tr("of")} {tasks.length} {tr("tasks done")}
           {canManage(data.viewer.role) &&
             tasks.length > 0 &&
-            " · Has tasks, so it can be archived but not deleted"}
+            tr(" · Has tasks, so it can be archived but not deleted")}
         </p>
       </div>
       {canManage(data.viewer.role) && (
@@ -52,7 +59,7 @@ function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
             id={"edit-project-" + project.id}
             variant="ghost"
             size="icon-sm"
-            aria-label={"Edit " + project.name}
+            aria-label={tr("Edit {{name}}", { name: project.name })}
             onClick={edit}
           >
             <Pencil aria-hidden />
@@ -60,9 +67,10 @@ function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={
-              (project.archived ? "Restore " : "Archive ") + project.name
-            }
+            aria-label={tr(
+              project.archived ? "Restore {{name}}" : "Archive {{name}}",
+              { name: project.name }
+            )}
             onClick={() =>
               save({
                 type: "archive-project",
@@ -81,7 +89,7 @@ function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
             <Button
               variant="destructive"
               size="icon-sm"
-              aria-label={"Delete " + project.name}
+              aria-label={tr("Delete {{name}}", { name: project.name })}
               onClick={remove}
             >
               <Trash2 aria-hidden />
@@ -94,6 +102,7 @@ function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
 }
 
 export function ProjectsView() {
+  const { t: tr } = useTranslation()
   const { data } = useWorkspace()
   // undefined: no form; "": new project; otherwise the project being edited.
   const [editing, setEditing] = useState<string>()
@@ -103,15 +112,15 @@ export function ProjectsView() {
     requestAnimationFrame(() => document.getElementById(target)?.focus())
   }
   const groups = [
-    ["Active projects", data.projects.filter((p) => !p.archived)],
-    ["Archived projects", data.projects.filter((p) => p.archived)],
+    [tr("Active projects"), data.projects.filter((p) => !p.archived)],
+    [tr("Archived projects"), data.projects.filter((p) => p.archived)],
   ] as const
   return (
     <>
       {canManage(data.viewer.role) && (
         <Button id="new-project" onClick={() => setEditing("")}>
           <Plus aria-hidden />
-          New project
+          {tr("New project")}
         </Button>
       )}
       <Reveal open={editing === ""}>
@@ -121,7 +130,7 @@ export function ProjectsView() {
         index && !projects.length ? null : (
           <Card key={title} title={title}>
             {projects.length ? (
-              <ul>
+              <ul className="stagger">
                 {projects.map((project) =>
                   editing === project.id ? (
                     <li key={project.id} className="border-t py-3">
@@ -138,7 +147,7 @@ export function ProjectsView() {
               </ul>
             ) : (
               <Empty>
-                No active projects. Create one to start adding tasks.
+                {tr("No active projects. Create one to start adding tasks.")}
               </Empty>
             )}
           </Card>

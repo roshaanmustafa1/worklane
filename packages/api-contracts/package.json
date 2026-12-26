@@ -1,5 +1,5 @@
 {
-  "name": "@worklane/api-contracts",
+  "name": "@trueteams/api-contracts",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -17,8 +17,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@worklane/types": "workspace:*",
-    "@worklane/validation": "workspace:*",
+    "@trueteams/types": "workspace:*",
+    "@trueteams/validation": "workspace:*",
     "zod": "^4.6.7"
   }
 }

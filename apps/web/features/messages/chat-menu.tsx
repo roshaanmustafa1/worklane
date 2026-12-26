@@ -15,6 +15,7 @@ import {
 import { cn } from "@/lib/utils"
 import type { Chat } from "./data"
 import type { ChatPrefs } from "./prefs"
+import { useTranslation } from "react-i18next"
 
 function Label({ icon: Icon, text }: { icon: typeof Star; text: string }) {
   return (
@@ -45,13 +46,14 @@ export function ChatMenu({
   onCleared: () => void
   className?: string
 }) {
+  const { t } = useTranslation()
   const flags = prefs.flags(chat)
   const toggle = (name: "starred" | "muted" | "archived") =>
     prefs.change(chat, (old) => ({ ...old, [name]: !old[name] }))
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={"Options for " + name}
+        aria-label={t("Options for {{name}}", { name })}
         className={cn(
           "grid size-8 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-muted focus-visible:outline-ring",
           className
@@ -72,19 +74,22 @@ export function ChatMenu({
         >
           <Label
             icon={MailOpen}
-            text={unread ? "Mark as read" : "Mark as unread"}
+            text={unread ? t("Mark as read") : t("Mark as unread")}
           />
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => toggle("starred")}>
-          <Label icon={Star} text={flags.starred ? "Remove star" : "Star"} />
+          <Label
+            icon={Star}
+            text={flags.starred ? t("Remove star") : t("Star")}
+          />
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => toggle("muted")}>
-          <Label icon={BellOff} text={flags.muted ? "Unmute" : "Mute"} />
+          <Label icon={BellOff} text={flags.muted ? t("Unmute") : t("Mute")} />
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => toggle("archived")}>
           <Label
             icon={Archive}
-            text={flags.archived ? "Move out of archive" : "Archive"}
+            text={flags.archived ? t("Move out of archive") : t("Archive")}
           />
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -92,7 +97,7 @@ export function ChatMenu({
           onClick={() => {
             if (
               !window.confirm(
-                "Delete this conversation for you? Others keep their copy."
+                t("Delete this conversation for you? Others keep their copy.")
               )
             )
               return
@@ -104,7 +109,7 @@ export function ChatMenu({
             onCleared()
           }}
         >
-          <Label icon={Trash2} text="Delete conversation" />
+          <Label icon={Trash2} text={t("Delete conversation")} />
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

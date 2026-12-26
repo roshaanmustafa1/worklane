@@ -6,17 +6,17 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-worklane}
+      POSTGRES_DB: ${POSTGRES_DB:-trueteams}
       POSTGRES_USER: ${POSTGRES_USER:?set in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
-      WORKLANE_OWNER_PASSWORD: ${WORKLANE_OWNER_PASSWORD:?set in .env}
-      WORKLANE_APP_PASSWORD: ${WORKLANE_APP_PASSWORD:?set in .env}
-      WORKLANE_WORKER_PASSWORD: ${WORKLANE_WORKER_PASSWORD:?set in .env}
-      WORKLANE_READONLY_PASSWORD: ${WORKLANE_READONLY_PASSWORD:?set in .env}
+      TRUETEAMS_OWNER_PASSWORD: ${TRUETEAMS_OWNER_PASSWORD:?set in .env}
+      TRUETEAMS_APP_PASSWORD: ${TRUETEAMS_APP_PASSWORD:?set in .env}
+      TRUETEAMS_WORKER_PASSWORD: ${TRUETEAMS_WORKER_PASSWORD:?set in .env}
+      TRUETEAMS_READONLY_PASSWORD: ${TRUETEAMS_READONLY_PASSWORD:?set in .env}
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432" # loopback only
     volumes:
-      - worklane_pgdata:/var/lib/postgresql/data
+      - trueteams_pgdata:/var/lib/postgresql/data
       - ./init:/docker-entrypoint-initdb.d:ro
       - ./sql:/sql:ro
     command:
@@ -33,4 +33,4 @@ services:
       timeout: 3s
       retries: 10
 volumes:
-  worklane_pgdata:
+  trueteams_pgdata:

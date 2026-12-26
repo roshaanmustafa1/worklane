@@ -1,10 +1,10 @@
 # infrastructure/database
 
-Database assets for Worklane. Architecture and rationale: [`docs/database/`](../../docs/database/README.md).
+Database assets for TrueTeams. Architecture and rationale: [`docs/database/`](../../docs/database/README.md).
 
 | Path                                             | Purpose                                                                                                                                      |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sql/00_roles.sql`                               | Cluster roles (`worklane_owner/app/worker/readonly`), timeouts, default function privileges. Passwords via psql variables                    |
+| `sql/00_roles.sql`                               | Cluster roles (`trueteams_owner/app/worker/readonly`), timeouts, default function privileges. Passwords via psql variables                    |
 | `sql/01_database_setup.sql`                      | Per-database grants, `app` schema, default table privileges                                                                                  |
 | `migrations/0001_foundation.sql`                 | Helper functions (uuid v7, tenant context, triggers, RLS helper), outbox, inbox, partitioned audit log. To become the first Prisma migration |
 | `scripts/verify-conventions.sql`                 | CI convention checks; any returned row = failure                                                                                             |
@@ -18,12 +18,12 @@ Database assets for Worklane. Architecture and rationale: [`docs/database/`](../
 1. `cp .env.example .env` and replace every `change-me-*` value (the file is git-ignored).
 2. From this directory: `docker compose --env-file .env up -d` — first start runs `init/00-bootstrap.sh` (roles + database setup).
 3. Apply the foundation migration as the owner role (until Prisma is wired in):
-   `psql "postgresql://worklane_owner:<owner password>@127.0.0.1:5432/worklane" -v ON_ERROR_STOP=1 -f migrations/0001_foundation.sql`
+   `psql "postgresql://trueteams_owner:<owner password>@127.0.0.1:5432/trueteams" -v ON_ERROR_STOP=1 -f migrations/0001_foundation.sql`
 4. Verify conventions (must print no rows):
-   `psql -At "postgresql://worklane_owner:<owner password>@127.0.0.1:5432/worklane" -f scripts/verify-conventions.sql`
-5. Application URL: `postgresql://worklane_app:<app password>@127.0.0.1:5432/worklane`.
+   `psql -At "postgresql://trueteams_owner:<owner password>@127.0.0.1:5432/trueteams" -f scripts/verify-conventions.sql`
+5. Application URL: `postgresql://trueteams_app:<app password>@127.0.0.1:5432/trueteams`.
 
-Without Docker, run `00_roles.sql` (`-v owner_password=… -v app_password=… -v worker_password=… -v readonly_password=…`) and `01_database_setup.sql` (`-v dbname=worklane`) as a superuser against any PostgreSQL 16+.
+Without Docker, run `00_roles.sql` (`-v owner_password=… -v app_password=… -v worker_password=… -v readonly_password=…`) and `01_database_setup.sql` (`-v dbname=trueteams`) as a superuser against any PostgreSQL 16+.
 
 ## Status of validation
 

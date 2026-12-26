@@ -34,12 +34,11 @@ export async function createApp(
   const database = config.databaseUrl
     ? await connectDatabase(config.databaseUrl)
     : undefined
+  const memory = new MemoryRecordsRepository()
+  const records = database ? new PrismaRecordsRepository(database) : memory
   const repository = database
     ? new PrismaWorkRepository(database)
-    : new MemoryWorkRepository()
-  const records = database
-    ? new PrismaRecordsRepository(database)
-    : new MemoryRecordsRepository()
+    : new MemoryWorkRepository(memory)
   const auth = createAuth(
     config,
     mailer,

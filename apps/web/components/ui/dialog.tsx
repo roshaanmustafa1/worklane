@@ -1,7 +1,7 @@
 "use client"
 
 import { Dialog as Primitive } from "@base-ui/react/dialog"
-import { X } from "lucide-react"
+import { Folder, X } from "lucide-react"
 import type { ReactNode } from "react"
 import { Button } from "./button"
 import { cn } from "@/lib/utils"
@@ -16,6 +16,7 @@ export function DialogContent({
   children,
   className,
   bare = false,
+  banner = false,
 }: {
   title: ReactNode
   description: ReactNode
@@ -23,6 +24,8 @@ export function DialogContent({
   className?: string | undefined
   /** The content draws its own header; the title is only read aloud. */
   bare?: boolean
+  /** A large title on a tinted band, the description as a tag across it. */
+  banner?: boolean
 }) {
   return (
     <Primitive.Portal>
@@ -35,24 +38,37 @@ export function DialogContent({
           className
         )}
       >
-        <Primitive.Title
-          className={
-            bare
-              ? "sr-only"
-              : "pe-9 text-lg font-semibold tracking-tight wrap-anywhere"
-          }
+        <div
+          className={cn(
+            banner &&
+              "-mx-6 -mt-6 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-linear-to-r from-primary/15 via-primary/5 to-transparent py-4 ps-6 pe-16"
+          )}
         >
-          {title}
-        </Primitive.Title>
-        <Primitive.Description
-          className={
-            bare
-              ? "sr-only"
-              : "mt-2 mb-6 text-sm leading-6 text-muted-foreground"
-          }
-        >
-          {description}
-        </Primitive.Description>
+          <Primitive.Title
+            className={
+              bare
+                ? "sr-only"
+                : cn(
+                    "min-w-0 font-semibold tracking-tight wrap-anywhere",
+                    banner ? "text-2xl sm:text-3xl" : "pe-9 text-lg"
+                  )
+            }
+          >
+            {title}
+          </Primitive.Title>
+          <Primitive.Description
+            className={
+              bare
+                ? "sr-only"
+                : banner
+                  ? "flex w-fit max-w-full items-center gap-2 rounded-full bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground"
+                  : "mt-2 mb-6 text-sm leading-6 text-muted-foreground"
+            }
+          >
+            {banner && <Folder className="size-4 shrink-0" aria-hidden />}
+            {description}
+          </Primitive.Description>
+        </div>
         {children}
         {!bare && (
           <Primitive.Close

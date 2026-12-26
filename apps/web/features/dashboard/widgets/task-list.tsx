@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { useWorkspace } from "../context"
 import { dueLabel, localDay, type Task } from "../model"
 import { Card, Empty, tones } from "../shared"
+import { useTranslation } from "react-i18next"
 
 export function TaskRow({
   task,
@@ -13,6 +14,7 @@ export function TaskRow({
   task: Task
   showOwner?: boolean
 }) {
+  const { t: tr } = useTranslation()
   const { data, open, save } = useWorkspace()
   const project = data.projects.find((p) => p.id === task.project)!
   const member = data.members.find((m) => m.id === task.owner)
@@ -21,7 +23,9 @@ export function TaskRow({
       <Button
         size="icon-sm"
         variant="ghost"
-        aria-label={(task.done ? "Reopen " : "Complete ") + task.title}
+        aria-label={tr(task.done ? "Reopen {{name}}" : "Complete {{name}}", {
+          name: task.title,
+        })}
         onClick={() => save({ type: "toggle", id: task.id })}
       >
         {task.done ? (
@@ -71,25 +75,26 @@ export function TaskList({
   compact?: boolean
   showOwner?: boolean
 }) {
+  const { t: tr } = useTranslation()
   const [tab, setTab] = useState("Open")
   const filtered = tasks
     .filter((t) => tab === "All" || t.done === (tab === "Done"))
     .sort((a, b) => a.due.localeCompare(b.due))
   return (
     <Card
-      title={title}
+      title={tr(title)}
       action={
         <div className="flex rounded-full border bg-muted p-1">
           {["Open", "Done", "All"].map((label) => (
             <Button
-              key={label}
+              key={tr(label)}
               variant="ghost"
               size="xs"
               aria-pressed={tab === label}
               onClick={() => setTab(label)}
               className="text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs"
             >
-              {label}
+              {tr(label)}
             </Button>
           ))}
         </div>
@@ -98,7 +103,7 @@ export function TaskList({
       {filtered.slice(0, compact ? 5 : undefined).map((t) => (
         <TaskRow key={t.id} task={t} showOwner={showOwner} />
       ))}
-      {!filtered.length && <Empty>No tasks in this view.</Empty>}
+      {!filtered.length && <Empty>{tr("No tasks in this view.")}</Empty>}
     </Card>
   )
 }

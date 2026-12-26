@@ -14,6 +14,7 @@ import type { Task, TaskFile } from "../dashboard/model"
 import { canWrite } from "../dashboard/modules"
 import { ACCEPTED, fileSize, readFiles } from "./files"
 import { useTaskAction } from "./use-task-action"
+import { useTranslation } from "react-i18next"
 
 export function TaskFiles({
   task,
@@ -22,6 +23,7 @@ export function TaskFiles({
   task: Task
   readOnly?: boolean
 }) {
+  const { t } = useTranslation()
   const { data } = useWorkspace()
   const { commit, pending, error } = useTaskAction()
   const [problem, setProblem] = useState("")
@@ -37,7 +39,7 @@ export function TaskFiles({
       commit({ type: "attach", id: task.id, files: ready })
     } catch (reason) {
       setProblem(
-        reason instanceof Error ? reason.message : "Could not read it."
+        reason instanceof Error ? reason.message : t("Could not read it.")
       )
     }
     // Lets the same file be chosen again.
@@ -65,7 +67,7 @@ export function TaskFiles({
       link.click()
       if (connected) setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch {
-      setProblem("Could not download " + file.name + ".")
+      setProblem(t("Could not download {{name}}.", { name: file.name }))
     }
   }
 
@@ -73,7 +75,7 @@ export function TaskFiles({
     <section className="space-y-3" aria-labelledby="files-heading">
       <div className="flex items-center justify-between gap-2">
         <h3 id="files-heading" className="text-sm font-semibold">
-          Files
+          {t("Files")}
         </h3>
         {writer && (
           <label
@@ -84,7 +86,7 @@ export function TaskFiles({
             )}
           >
             <Paperclip aria-hidden />
-            Add file
+            {t("Add file")}
             <input
               type="file"
               multiple
@@ -112,7 +114,7 @@ export function TaskFiles({
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={"Download " + file.name}
+                  aria-label={t("Download {{name}}", { name: file.name })}
                   onClick={() => void download(file)}
                 >
                   <Download aria-hidden />
@@ -121,10 +123,14 @@ export function TaskFiles({
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={"Remove " + file.name}
+                    aria-label={t("Remove {{name}}", { name: file.name })}
                     disabled={pending}
                     onClick={() => {
-                      if (window.confirm('Delete "' + file.name + '"?'))
+                      if (
+                        window.confirm(
+                          t('Delete "{{name}}"?', { name: file.name })
+                        )
+                      )
                         commit({
                           type: "detach",
                           id: task.id,
@@ -141,7 +147,7 @@ export function TaskFiles({
         </ul>
       ) : (
         <p className="text-sm text-muted-foreground">
-          {readOnly ? "No files." : "Images and documents up to 2 MB."}
+          {readOnly ? t("No files.") : t("Images and documents up to 2 MB.")}
         </p>
       )}
       {(problem || error) && (

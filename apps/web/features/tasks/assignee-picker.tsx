@@ -1,6 +1,7 @@
 import { Check } from "lucide-react"
 import { useWorkspace } from "../dashboard/context"
 import { Avatar } from "../dashboard/shared"
+import { useTranslation } from "react-i18next"
 
 /** Checkboxes named "assignees"; read them with readAssignees. */
 export function AssigneePicker({
@@ -11,11 +12,12 @@ export function AssigneePicker({
   /** The id of the form, when the picker is drawn outside it. */
   form?: string
 }) {
+  const { t } = useTranslation()
   const { data } = useWorkspace()
   return (
     <fieldset>
       <legend className="mb-2 text-xs font-semibold text-muted-foreground">
-        Assignees
+        {t("Assignees")}
       </legend>
       <div className="flex flex-wrap gap-2">
         {data.members.map((member) => (

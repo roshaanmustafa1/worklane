@@ -1,3 +1,4 @@
+import { currentLocale } from "@/lib/i18n"
 /** Calendar-day helpers. Days are local "YYYY-MM-DD" strings. */
 export function toDate(day: string): Date {
   return new Date(day + "T12:00:00")
@@ -31,5 +32,5 @@ export function formatDay(
   day: string,
   options: Intl.DateTimeFormatOptions
 ): string {
-  return toDate(day).toLocaleDateString("en-US", options)
+  return toDate(day).toLocaleDateString(currentLocale(), options)
 }

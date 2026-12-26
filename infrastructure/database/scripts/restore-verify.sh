@@ -2,7 +2,7 @@
 # Restore-drill helper: restore a dump into a NEW scratch database and run the convention checks.
 # Usage: ADMIN_URL=postgres://admin@host:5432/postgres SCRATCH_URL=postgres://admin@host:5432/scratch \
 #        ./restore-verify.sh dump_file scratch_db_name
-# The worklane_* roles must already exist (sql/00_roles.sql): the dump restores owners and grants.
+# The trueteams_* roles must already exist (sql/00_roles.sql): the dump restores owners and grants.
 # Database-level grants are not in a dump; run sql/01_database_setup.sql before serving traffic.
 # Refuses names containing "prod". Never point this at a production database.
 set -eu

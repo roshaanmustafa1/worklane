@@ -1,39 +1,43 @@
 "use client"
 
+import { InvitationSkeleton } from "../dashboard/skeletons"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { ApiRequestError, connected, request } from "../api/client"
+import { useTranslation } from "react-i18next"
 
 export function InvitationCard() {
   return connected ? <Invitation /> : <Preview />
 }
 
 function Preview() {
+  const { t } = useTranslation()
   const [result, setResult] = useState("")
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Invitations are not connected yet, so this preview has no real workspace
-        or sender.
+        {t(
+          "Invitations are not connected yet, so this preview has no real workspace or sender."
+        )}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
           size="lg"
           onClick={() => setResult("Nothing was joined in this preview.")}
         >
-          Accept invitation
+          {t("Accept invitation")}
         </Button>
         <Button
           size="lg"
           variant="outline"
           onClick={() => setResult("Nothing was declined in this preview.")}
         >
-          Decline
+          {t("Decline")}
         </Button>
       </div>
       <p role="status" className="text-sm text-muted-foreground empty:hidden">
-        {result}
+        {t(result)}
       </p>
     </div>
   )
@@ -47,6 +51,7 @@ type Details = {
 }
 
 function Invitation() {
+  const { t } = useTranslation()
   const [id, setId] = useState("")
   const [details, setDetails] = useState<Details>()
   const [signedOut, setSignedOut] = useState(false)
@@ -95,11 +100,13 @@ function Invitation() {
     return (
       <div className="space-y-3 text-sm">
         <p className="text-muted-foreground">
-          Sign in or create an account with the invited email to continue.
+          {t(
+            "Sign in or create an account with the invited email to continue."
+          )}
         </p>
         <div className="flex gap-4 font-medium text-primary">
-          <Link href={"/sign-in?next=" + next}>Sign in</Link>
-          <Link href={"/sign-up?next=" + next}>Create account</Link>
+          <Link href={"/sign-in?next=" + next}>{t("Sign in")}</Link>
+          <Link href={"/sign-up?next=" + next}>{t("Create account")}</Link>
         </div>
       </div>
     )
@@ -109,7 +116,10 @@ function Invitation() {
       {details && (
         <>
           <p className="text-sm wrap-anywhere">
-            {details.inviterEmail} invited {details.email} to{" "}
+            {t("{{inviter}} invited {{email}} to", {
+              inviter: details.inviterEmail,
+              email: details.email,
+            })}{" "}
             <strong>{details.organizationName}</strong>.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -118,7 +128,7 @@ function Invitation() {
               disabled={busy}
               onClick={() => answer("accept-invitation")}
             >
-              Accept invitation
+              {t("Accept invitation")}
             </Button>
             <Button
               size="lg"
@@ -126,13 +136,14 @@ function Invitation() {
               disabled={busy}
               onClick={() => answer("reject-invitation")}
             >
-              Decline
+              {t("Decline")}
             </Button>
           </div>
         </>
       )}
+      {!details && !message && <InvitationSkeleton />}
       <p role="status" className="text-sm text-muted-foreground empty:hidden">
-        {message || (details ? "" : "Loading invitation…")}
+        {t(message)}
       </p>
     </div>
   )

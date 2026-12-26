@@ -1,13 +1,13 @@
--- Worklane foundation migration (infrastructure only: no business entities).
+-- TrueTeams foundation migration (infrastructure only: no business entities).
 --
 -- Install: copy into the Prisma migrations folder owned by the backend/monorepo agent as
 --   <prisma-dir>/migrations/<timestamp>_foundation/migration.sql
--- (see docs/database/09-nestjs-integration.md). Runs as worklane_owner. Requires the roles from
+-- (see docs/database/09-nestjs-integration.md). Runs as trueteams_owner. Requires the roles from
 -- sql/00_roles.sql and the `app` schema from sql/01_database_setup.sql. Target: PostgreSQL 16+.
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'worklane_app')
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'trueteams_app')
      OR NOT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'app') THEN
     RAISE EXCEPTION 'Run infrastructure/database/sql/00_roles.sql and 01_database_setup.sql before this migration';
   END IF;
@@ -88,13 +88,13 @@ END $$;
 
 -- Runtime roles may call only the functions they need at query time. DDL helpers stay owner-only.
 GRANT EXECUTE ON FUNCTION app.uuid_v7(), app.current_tenant_id()
-  TO worklane_app, worklane_worker, worklane_readonly;
+  TO trueteams_app, trueteams_worker, trueteams_readonly;
 
 -- The migration bookkeeping table must never be reachable by runtime roles.
 DO $$
 BEGIN
   IF to_regclass('public._prisma_migrations') IS NOT NULL THEN
-    REVOKE ALL ON public._prisma_migrations FROM worklane_app, worklane_worker, worklane_readonly;
+    REVOKE ALL ON public._prisma_migrations FROM trueteams_app, trueteams_worker, trueteams_readonly;
   END IF;
 END $$;
 
@@ -141,11 +141,11 @@ CREATE UNIQUE INDEX uq_outbox_events__tenant_dedupe ON public.outbox_events (ten
 
 SELECT app.enable_tenant_rls('public.outbox_events');
 -- The relay is cross-tenant by design but is NOT a bypass role: it gets an explicit policy on this table only.
-CREATE POLICY relay_all ON public.outbox_events TO worklane_worker USING (true) WITH CHECK (true);
+CREATE POLICY relay_all ON public.outbox_events TO trueteams_worker USING (true) WITH CHECK (true);
 
-REVOKE ALL ON public.outbox_events FROM PUBLIC, worklane_app, worklane_worker, worklane_readonly;
-GRANT SELECT, INSERT ON public.outbox_events TO worklane_app;          -- append in the business transaction
-GRANT SELECT, UPDATE, DELETE ON public.outbox_events TO worklane_worker; -- relay + retention
+REVOKE ALL ON public.outbox_events FROM PUBLIC, trueteams_app, trueteams_worker, trueteams_readonly;
+GRANT SELECT, INSERT ON public.outbox_events TO trueteams_app;          -- append in the business transaction
+GRANT SELECT, UPDATE, DELETE ON public.outbox_events TO trueteams_worker; -- relay + retention
 
 -- Consumer-side idempotency (global, not tenant data; worker only).
 CREATE TABLE public.inbox_events (
@@ -155,8 +155,8 @@ CREATE TABLE public.inbox_events (
   CONSTRAINT pk_inbox_events PRIMARY KEY (consumer, event_id)
 );
 CREATE INDEX ix_inbox_events__processed_at ON public.inbox_events (processed_at);
-REVOKE ALL ON public.inbox_events FROM PUBLIC, worklane_app, worklane_worker, worklane_readonly;
-GRANT SELECT, INSERT, DELETE ON public.inbox_events TO worklane_worker;
+REVOKE ALL ON public.inbox_events FROM PUBLIC, trueteams_app, trueteams_worker, trueteams_readonly;
+GRANT SELECT, INSERT, DELETE ON public.inbox_events TO trueteams_worker;
 
 -- ---------------------------------------------------------------------------
 -- Audit log (append-only, monthly range partitions)
@@ -188,9 +188,9 @@ CREATE TRIGGER trg_audit_log_no_truncate BEFORE TRUNCATE ON public.audit_log
   FOR EACH STATEMENT EXECUTE FUNCTION app.forbid_mutation();
 
 SELECT app.enable_tenant_rls('public.audit_log');
-REVOKE ALL ON public.audit_log FROM PUBLIC, worklane_app, worklane_worker, worklane_readonly;
-GRANT SELECT, INSERT ON public.audit_log TO worklane_app;
-GRANT SELECT ON public.audit_log TO worklane_readonly;
+REVOKE ALL ON public.audit_log FROM PUBLIC, trueteams_app, trueteams_worker, trueteams_readonly;
+GRANT SELECT, INSERT ON public.audit_log TO trueteams_app;
+GRANT SELECT ON public.audit_log TO trueteams_readonly;
 
 -- Partition maintenance. Run monthly (and at deploy) as the owner role so partitions always exist ahead of time.
 -- Child tables get NO runtime privileges: access must go through the parent so RLS applies.
@@ -209,11 +209,11 @@ BEGIN
       part,
       (m::timestamp AT TIME ZONE 'UTC'),
       ((m + interval '1 month')::timestamp AT TIME ZONE 'UTC'));
-    EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC, worklane_app, worklane_worker, worklane_readonly', part);
+    EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC, trueteams_app, trueteams_worker, trueteams_readonly', part);
   END LOOP;
 END $$;
 
 CREATE TABLE public.audit_log_default PARTITION OF public.audit_log DEFAULT;
-REVOKE ALL ON public.audit_log_default FROM PUBLIC, worklane_app, worklane_worker, worklane_readonly;
+REVOKE ALL ON public.audit_log_default FROM PUBLIC, trueteams_app, trueteams_worker, trueteams_readonly;
 
 SELECT app.ensure_audit_log_partitions(3);

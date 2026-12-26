@@ -7,7 +7,7 @@ Status: **Proposed — pending architecture approval.**
 - **One use case = one database transaction**, opened in the application service layer (not in controllers, not in repositories). The transaction carries: tenant context, business writes, the outbox event(s), and the audit record. Either all commit or none do.
 - Isolation level: **READ COMMITTED** (PostgreSQL default). Use `SERIALIZABLE` only for a documented invariant that cannot be expressed as a constraint or row lock, always with the retry policy below.
 - **Never inside a transaction:** HTTP calls, queue publishing, email, file I/O, waiting for user input. Side effects go through the outbox (06).
-- Keep transactions short: target < 100 ms, hard ceiling set by role timeouts — `worklane_app`: `statement_timeout 15s`, `lock_timeout 5s`, `idle_in_transaction_session_timeout 30s`.
+- Keep transactions short: target < 100 ms, hard ceiling set by role timeouts — `trueteams_app`: `statement_timeout 15s`, `lock_timeout 5s`, `idle_in_transaction_session_timeout 30s`.
 - Prisma interactive transactions (`$transaction(async tx => …)`): set explicit `maxWait` (≈2 s) and `timeout` (≈10 s) below the DB limits; use the batch form `$transaction([...])` only for independent statements. All repositories accept the transaction client; code that silently falls back to the global client inside a transaction is a bug.
 
 ## Concurrency control

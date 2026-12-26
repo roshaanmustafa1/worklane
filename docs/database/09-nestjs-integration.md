@@ -16,9 +16,9 @@ Status: **Planning guidance; database integration has not been implemented in `a
 
 | Variable                                 | Role / purpose                                                                                  |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                           | `worklane_app`, through the pooler. Runtime API                                                 |
-| `WORKER_DATABASE_URL`                    | `worklane_worker`. Outbox relay/retention                                                       |
-| `DIRECT_URL`                             | `worklane_owner`, direct. Prisma Migrate and ops scripts only; never present in the API runtime |
+| `DATABASE_URL`                           | `trueteams_app`, through the pooler. Runtime API                                                 |
+| `WORKER_DATABASE_URL`                    | `trueteams_worker`. Outbox relay/retention                                                       |
+| `DIRECT_URL`                             | `trueteams_owner`, direct. Prisma Migrate and ops scripts only; never present in the API runtime |
 | `DB_POOL_MAX`, `DB_STATEMENT_TIMEOUT_MS` | Client pool size / optional tighter timeout                                                     |
 
 Validated at boot with a schema (e.g. zod/`@nestjs/config`); the app refuses to start if `DATABASE_URL` points at the owner role (check `SELECT current_user`) or if `rolbypassrls`/`rolsuper` is true for the connected role. Secrets come from the secret manager; `.env` files are for local dev only and git-ignored.
@@ -73,7 +73,7 @@ Prisma does not model RLS, triggers, partial unique indexes, CHECK constraints, 
 
 ## 7. Testing requirements
 
-- Integration tests run against a real PostgreSQL 16/17 (container) with the **same roles and migrations** as production; the test client connects as `worklane_app` (never as owner or superuser — otherwise RLS is silently skipped and tests lie).
+- Integration tests run against a real PostgreSQL 16/17 (container) with the **same roles and migrations** as production; the test client connects as `trueteams_app` (never as owner or superuser — otherwise RLS is silently skipped and tests lie).
 - Mandatory isolation suite: tenant A cannot read/update/delete/reference tenant B; no-context requests return nothing; each new tenant table is covered by a generic "every tenant table enforces isolation" test that iterates `pg_class`.
 - Concurrency tests per 05; outbox atomicity test (force a failure after the business write → no event row, and vice-versa).
 

@@ -1,7 +1,7 @@
 import { AuthCard } from "@/features/auth/auth-card"
 import { InvitationCard } from "@/features/auth/invitation-card"
 
-export const metadata = { title: "Invitation | Worklane" }
+export const metadata = { title: "Invitation | TrueTeams" }
 
 export default function Page() {
   return (

@@ -1,3 +1,4 @@
+import { currentLocale } from "@/lib/i18n"
 import { useEffect, useState, type ChangeEvent } from "react"
 import { Camera, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -7,6 +8,7 @@ import { roleName } from "../dashboard/modules"
 import { Avatar } from "../dashboard/shared"
 import { RecordForm } from "../views/record-form"
 import { SettingsSection } from "./settings-section"
+import { useTranslation } from "react-i18next"
 
 type Account = { email: string; emailVerified: boolean; createdAt: string }
 
@@ -36,6 +38,7 @@ async function thumbnail(file: File) {
 }
 
 export function ProfileCard() {
+  const { t } = useTranslation()
   const { data, save } = useWorkspace()
   const { viewer, preferences } = data
   const [account, setAccount] = useState<Account>()
@@ -66,7 +69,9 @@ export function ProfileCard() {
       setError((await save({ type: "preferences", preferences }, true)) ?? "")
     } catch (reason) {
       setError(
-        reason instanceof Error ? reason.message : "Could not save the photo."
+        reason instanceof Error
+          ? reason.message
+          : t("Could not save the photo.")
       )
     }
     setPending(false)
@@ -80,15 +85,15 @@ export function ProfileCard() {
 
   const details = [
     [
-      "Email status",
-      account && (account.emailVerified ? "Verified" : "Not verified"),
+      t("Email status"),
+      account && t(account.emailVerified ? "Verified" : "Not verified"),
     ],
-    ["Role", roleName(viewer.role)],
-    ["Workspace", data.workspace.name],
+    [t("Role"), t(roleName(viewer.role))],
+    [t("Workspace"), data.workspace.name],
     [
-      "Member since",
+      t("Member since"),
       account &&
-        new Date(account.createdAt).toLocaleDateString("en-US", {
+        new Date(account.createdAt).toLocaleDateString(currentLocale(), {
           day: "numeric",
           month: "long",
           year: "numeric",
@@ -98,8 +103,8 @@ export function ProfileCard() {
 
   return (
     <SettingsSection
-      title="Profile"
-      description="Your photo, name and account details."
+      title={t("Profile")}
+      description={t("Your photo, name and account details.")}
     >
       <div className="h-20 bg-linear-to-r from-primary/80 to-primary/30" />
       <div className="text-sm">
@@ -113,14 +118,14 @@ export function ProfileCard() {
               {viewer.name}
             </p>
             <p className="wrap-anywhere text-muted-foreground">
-              {account?.email ?? roleName(viewer.role)}
+              {account?.email ?? t(roleName(viewer.role))}
             </p>
           </div>
           {connected && (
             <div className="flex flex-wrap gap-2">
               <label className="relative inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border px-3 font-medium hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:opacity-50">
                 <Camera className="size-4" aria-hidden />
-                {viewer.image ? "Change photo" : "Upload photo"}
+                {viewer.image ? t("Change photo") : t("Upload photo")}
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
@@ -137,7 +142,7 @@ export function ProfileCard() {
                   onClick={() => void setImage(async () => null)}
                 >
                   <Trash2 />
-                  Remove
+                  {t("Remove")}
                 </Button>
               )}
             </div>
@@ -159,12 +164,14 @@ export function ProfileCard() {
         <RecordForm
           className="rounded-none border-0 p-5"
           key={viewer.name}
-          label="Profile"
-          submitLabel="Save profile"
+          label={t("Profile")}
+          submitLabel={t("Save profile")}
           fields={[
             {
               name: "displayName",
-              label: connected ? "Your name" : "Display name in this workspace",
+              label: t(
+                connected ? "Your name" : "Display name in this workspace"
+              ),
               maxLength: 60,
               required: true,
               value: viewer.name,

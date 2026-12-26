@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto"
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
 } from "@nestjs/common"
 import type {
   ActivityRecord,
+  PerformanceQuery,
   CommentInput,
   CommentRecord,
   MessageInput,
@@ -28,13 +30,14 @@ import type {
   TaskPatch,
   TaskQuery,
   TaskRecord,
-} from "@worklane/api-contracts"
+} from "@trueteams/api-contracts"
+import { measurePerformance } from "@trueteams/api-contracts"
 import {
   ATTACHMENT_BYTES,
   taskStages,
   type ChatStatus,
   type ChatStatusInput,
-} from "@worklane/api-contracts"
+} from "@trueteams/api-contracts"
 import { defined } from "../common/patch.js"
 import {
   RECORDS_REPOSITORY,
@@ -61,6 +64,7 @@ export type Scope = {
   memberIds: ReadonlySet<string>
   /** Owner or admin. */
   manager: boolean
+  owner: boolean
 }
 
 /** Clients report every 20 seconds; a background tab may manage one a minute. */
@@ -81,6 +85,19 @@ function change(previous: TaskRecord, next: TaskRecord) {
   if (previous.stage === next.stage) return "updated"
   if (next.stage === "Done") return "completed"
   return previous.stage === "Done" ? "reopened" : "updated"
+}
+
+function history(previous: TaskRecord, next: TaskRecord) {
+  return {
+    ...(previous.stage !== next.stage && {
+      fromStage: previous.stage,
+      toStage: next.stage,
+    }),
+    ...(previous.due !== next.due && {
+      fromDue: previous.due,
+      toDue: next.due,
+    }),
+  }
 }
 
 @Injectable()
@@ -105,6 +122,7 @@ export class WorkService {
       workspaceId,
       archived: false,
       lists: [],
+      listOwners: {},
     }
     await this.repository.saveProject(project)
     return project
@@ -123,7 +141,7 @@ export class WorkService {
     await this.repository.saveProject(next)
     return next
   }
-  async addList(workspaceId: string, id: string, name: string) {
+  async addList({ workspaceId, userId }: Scope, id: string, name: string) {
     const project = await this.requireProject(workspaceId, id)
     const taken = [...taskStages, ...project.lists]
     if (taken.some((list) => list.toLowerCase() === name.toLowerCase()))
@@ -132,9 +150,51 @@ export class WorkService {
       throw new BadRequestException(
         "A project can have up to " + MAX_LISTS + " lists of its own."
       )
-    const next = { ...project, lists: [...project.lists, name] }
+    const next = {
+      ...project,
+      lists: [...project.lists, name],
+      listOwners: { ...project.listOwners, [name]: userId },
+    }
     await this.repository.saveProject(next)
     return next
+  }
+  async renameList(scope: Scope, id: string, name: string, newName: string) {
+    const project = await this.requireList(scope, id, name)
+    const taken = [...taskStages, ...project.lists.filter((l) => l !== name)]
+    if (taken.some((list) => list.toLowerCase() === newName.toLowerCase()))
+      throw new ConflictException("This board already has that list.")
+    const { [name]: creator, ...others } = project.listOwners
+    const next = {
+      ...project,
+      lists: project.lists.map((list) => (list === name ? newName : list)),
+      listOwners: { ...others, ...(creator && { [newName]: creator }) },
+    }
+    await this.repository.changeList(next, name, newName)
+    return next
+  }
+  /** Its cards are kept: they go back to the first column. */
+  async deleteList(scope: Scope, id: string, name: string) {
+    const project = await this.requireList(scope, id, name)
+    const listOwners = { ...project.listOwners }
+    delete listOwners[name]
+    const next = {
+      ...project,
+      lists: project.lists.filter((list) => list !== name),
+      listOwners,
+    }
+    await this.repository.changeList(next, name, taskStages[0])
+    return next
+  }
+  /** Only whoever made a list, or the workspace owner, may change it. */
+  private async requireList(scope: Scope, id: string, name: string) {
+    const project = await this.requireProject(scope.workspaceId, id)
+    if (!project.lists.includes(name))
+      throw new NotFoundException("This list no longer exists.")
+    if (!scope.owner && project.listOwners[name] !== scope.userId)
+      throw new ForbiddenException(
+        "Only the person who made this list, or the owner, can change it."
+      )
+    return project
   }
   /** Without repeats; everyone listed must belong to the workspace. */
   private requireMembers(allowed: ReadonlySet<string>, ids: string[]) {
@@ -191,7 +251,44 @@ export class WorkService {
     if (!task) throw new NotFoundException("This task no longer exists.")
     return task
   }
-  async createTask(scope: Scope, input: TaskInput): Promise<TaskRecord> {
+  async deleteTask(workspaceId: string, id: string) {
+    await this.getTask(workspaceId, id)
+    await this.repository.deleteTask(workspaceId, id)
+  }
+  /** Owners and admins see anyone; everyone else sees only themselves. */
+  async performance(scope: Scope, userId: string, query: PerformanceQuery) {
+    if (!scope.manager && userId !== scope.userId)
+      throw new ForbiddenException("You can see only your own performance.")
+    if (!scope.memberIds.has(userId))
+      throw new NotFoundException("This member is not in the workspace.")
+    const [tasks, activity, time] = await Promise.all([
+      this.repository.listTasks(scope.workspaceId),
+      this.repository.listActivity(scope.workspaceId),
+      this.records.list("time", scope.workspaceId),
+    ])
+    return measurePerformance({
+      ...query,
+      userId,
+      tasks: tasks.map((t) => ({
+        id: t.id,
+        assignees: [t.assigneeId, ...t.coAssigneeIds],
+        due: t.due,
+        done: t.stage === "Done",
+      })),
+      activity: activity.map((a) => ({
+        taskId: a.taskId,
+        action: a.action,
+        at: a.createdAt,
+        toStage: a.toStage,
+        toDue: a.toDue,
+      })),
+      time,
+    })
+  }
+  async createTask(
+    scope: Scope,
+    { dueDefaulted, ...input }: TaskInput
+  ): Promise<TaskRecord> {
     const task: TaskRecord = {
       ...input,
       start: input.start ?? input.due,
@@ -202,7 +299,10 @@ export class WorkService {
     }
     await this.validate(scope, task)
     await this.repository.saveTasks([task])
-    await this.record(scope, [task.id], "created")
+    await this.record(scope, [task.id], "created", {
+      toStage: task.stage,
+      ...(!dueDefaulted && { toDue: task.due }),
+    })
     return task
   }
   async updateTask(
@@ -227,7 +327,12 @@ export class WorkService {
     await this.validate(scope, next, previous)
     if (next.stage === previous.stage) await this.repository.saveTasks([next])
     else await this.repository.placeTask(next)
-    await this.record(scope, [id], change(previous, next))
+    await this.record(
+      scope,
+      [id],
+      change(previous, next),
+      history(previous, next)
+    )
     return next
   }
   async moveTask(scope: Scope, id: string, move: TaskMove) {
@@ -249,7 +354,12 @@ export class WorkService {
     await this.repository.placeTask(next, move.beforeId)
     // Reordering within a column is not news.
     if (next.stage !== previous.stage)
-      await this.record(scope, [id], change(previous, next))
+      await this.record(
+        scope,
+        [id],
+        change(previous, next),
+        history(previous, next)
+      )
     return next
   }
   /** Every task is checked before any is written. */
@@ -270,7 +380,12 @@ export class WorkService {
     await this.repository.saveTasks(next)
     for (const task of next) {
       const previous = tasks.find((t) => t.id === task.id)!
-      await this.record(scope, [task.id], change(previous, task))
+      await this.record(
+        scope,
+        [task.id],
+        change(previous, task),
+        history(previous, task)
+      )
     }
     return next
   }
@@ -511,7 +626,11 @@ export class WorkService {
   private record(
     scope: Scope,
     taskIds: string[],
-    action: ActivityRecord["action"]
+    action: ActivityRecord["action"],
+    moved: Pick<
+      ActivityRecord,
+      "fromStage" | "toStage" | "fromDue" | "toDue"
+    > = {}
   ) {
     const createdAt = new Date().toISOString()
     return this.repository.addActivity(
@@ -522,6 +641,7 @@ export class WorkService {
         actorId: scope.userId,
         action,
         createdAt,
+        ...moved,
       }))
     )
   }

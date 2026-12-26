@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { calendarDaySchema, nonEmptyStringSchema } from "@worklane/validation"
+import { calendarDaySchema, nonEmptyStringSchema } from "@trueteams/validation"
 
 /** Request and response shapes of /api/v1. */
 export const taskStages = ["To do", "In progress", "In review", "Done"] as const
@@ -37,6 +37,8 @@ export const taskInputSchema = z.strictObject({
   assigneeId: id,
   coAssigneeIds: z.array(id).max(50).default([]),
   due: calendarDaySchema,
+  /** The person picked no due date; the app filled one in. */
+  dueDefaulted: z.boolean().optional(),
   start: calendarDaySchema.optional(),
   stage: stage.default("To do"),
   priority: priority.default("Medium"),
@@ -80,7 +82,12 @@ export const taskQuerySchema = pageQuerySchema.extend({
   query: z.string().trim().max(120).optional(),
 })
 
+export const projectListRenameSchema = projectListSchema.extend({
+  newName: projectListSchema.shape.name,
+})
+
 export type ProjectListInput = z.infer<typeof projectListSchema>
+export type ProjectListRename = z.infer<typeof projectListRenameSchema>
 export type ProjectInput = z.infer<typeof projectInputSchema>
 export type ProjectPatch = z.infer<typeof projectPatchSchema>
 export type TaskInput = z.infer<typeof taskInputSchema>
@@ -99,6 +106,8 @@ export type ProjectRecord = {
   memberIds: string[]
   /** Its own board columns, after the default ones. */
   lists: string[]
+  /** Who made each of those lists: its name to a member id. */
+  listOwners: Record<string, string>
 }
 export type TaskRecord = {
   id: string
@@ -166,6 +175,11 @@ export type ActivityRecord = {
   actorId: string
   action: (typeof activityActions)[number]
   createdAt: string
+  /** Kept when a change moved a task between lists or changed its due date. */
+  fromStage?: string
+  toStage?: string
+  fromDue?: string
+  toDue?: string
 }
 /** Activity by someone else, with the caller's own read state. */
 export type NotificationRecord = ActivityRecord & { read: boolean }

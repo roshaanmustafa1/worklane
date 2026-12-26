@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, Req, UseGuards } from "@nestjs/common"
-import type { WorkspaceRole, WorkspaceSnapshot } from "@worklane/api-contracts"
+import type { WorkspaceRole, WorkspaceSnapshot } from "@trueteams/api-contracts"
 import { fromNodeHeaders } from "better-auth/node"
 import type { Auth } from "./auth/auth.js"
 import { Allow, AUTH, WorkspaceGuard, WorkspaceScope } from "./common/guards.js"

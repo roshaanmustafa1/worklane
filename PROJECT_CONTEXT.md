@@ -1,8 +1,8 @@
-# Worklane Project Context
+# TrueTeams Project Context
 
 ## Vision
 
-Worklane is a commercial SaaS platform for companies, organizations, and independent teams to plan projects, manage tasks, collaborate, and coordinate software delivery and QA. It is intended to support multiple tenants, real-time updates, notifications, reporting, subscriptions, and future Android/iOS apps.
+TrueTeams is a commercial SaaS platform for companies, organizations, and independent teams to plan projects, manage tasks, collaborate, and coordinate software delivery and QA. It is intended to support multiple tenants, real-time updates, notifications, reporting, subscriptions, and future Android/iOS apps.
 
 ## Users and modules
 
@@ -18,7 +18,7 @@ Target users include independent teams, project contributors, team leads, projec
 
 ## Decisions and proposals
 
-**Established:** product name Worklane; Next.js App Router, React, strict TypeScript, Tailwind, shadcn/ui, NestJS, PostgreSQL/Prisma direction, pnpm/Turborepo workspace; API-first modular monolith; web-first/mobile-second; frontend-first implementation.
+**Established:** product name TrueTeams; Next.js App Router, React, strict TypeScript, Tailwind, shadcn/ui, NestJS, PostgreSQL/Prisma direction, pnpm/Turborepo workspace; API-first modular monolith; web-first/mobile-second; frontend-first implementation.
 
 **Proposed, not approved or implemented:** tenant roles and support access model, exact authentication/session/MFA design, RLS policy rollout, coverage thresholds, mandatory security test suite, performance budgets, RPO/RTO, audit retention and erasure, production hosting and release controls.
 

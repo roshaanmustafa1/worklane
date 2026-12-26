@@ -30,7 +30,7 @@ import {
   type TimeRecord,
   type TimerStart,
   type TimerStop,
-} from "@worklane/api-contracts"
+} from "@trueteams/api-contracts"
 import { defined } from "../common/patch.js"
 import { WORK_REPOSITORY, type WorkRepository } from "../work/repository.js"
 import type { Scope } from "../work/work.service.js"

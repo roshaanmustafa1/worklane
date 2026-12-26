@@ -59,6 +59,15 @@ function normalizeProjects(saved: unknown, fallback: Project[]): Project[] {
         ...(Array.isArray(item.lists) && {
           lists: item.lists.filter((l): l is string => typeof l === "string"),
         }),
+        ...(typeof item.listOwners === "object" &&
+          item.listOwners !== null && {
+            listOwners: Object.fromEntries(
+              Object.entries(item.listOwners).filter(
+                (entry): entry is [string, string] =>
+                  typeof entry[1] === "string"
+              )
+            ),
+          }),
       },
     ]
   })

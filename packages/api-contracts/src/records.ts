@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { calendarDaySchema, nonEmptyStringSchema } from "@worklane/validation"
+import { calendarDaySchema, nonEmptyStringSchema } from "@trueteams/validation"
 import { pageQuerySchema, taskPriorities, taskStages } from "./work.js"
 
 /** Documents, time, issues, test cases and reports under /api/v1. */

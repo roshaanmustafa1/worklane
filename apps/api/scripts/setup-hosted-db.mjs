@@ -70,7 +70,7 @@ const passwords = Object.fromEntries(
 )
 const connection = (role) => {
   const url = new URL(owner)
-  url.username = "worklane_" + role
+  url.username = "trueteams_" + role
   url.password = passwords[role]
   return url.toString()
 }
@@ -79,9 +79,9 @@ const admin = new pg.Client({ connectionString: owner.toString() })
 try {
   await admin.connect()
   const existing = await admin.query(
-    "SELECT 1 FROM pg_roles WHERE rolname LIKE 'worklane\\_%'"
+    "SELECT 1 FROM pg_roles WHERE rolname LIKE 'trueteams\\_%'"
   )
-  if (existing.rowCount) throw new Error("Worklane roles already exist.")
+  if (existing.rowCount) throw new Error("TrueTeams roles already exist.")
 
   let rolesSql = script("00_roles.sql")
   for (const role of roles)
@@ -95,7 +95,7 @@ try {
   await admin.query(rolesSql)
   // A non-superuser must be able to act as the new owner to hand over objects.
   await admin.query(
-    "GRANT worklane_owner TO CURRENT_USER WITH INHERIT TRUE, SET TRUE"
+    "GRANT trueteams_owner TO CURRENT_USER WITH INHERIT TRUE, SET TRUE"
   )
   await admin.query(
     script("01_database_setup.sql").replaceAll(

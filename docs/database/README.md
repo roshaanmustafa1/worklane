@@ -1,4 +1,4 @@
-# Worklane database foundation (Category 01-B)
+# TrueTeams database foundation (Category 01-B)
 
 PostgreSQL + Prisma, multi-tenant, serving web now and Android/iOS later. **Architecture status: proposed, awaiting approval.** No business entity schemas exist or should be created until approved.
 
@@ -22,7 +22,7 @@ Assets live in `infrastructure/database/` (see its README).
 
 1. **Shared schema multi-tenancy, `tenant_id` + PostgreSQL RLS (ENABLE + FORCE), tenant bound per transaction via `set_config(..., true)`**; fail-closed; composite `(tenant_id, id)` FKs.
 2. **UUIDv7 primary keys** (`app.uuid_v7()`), generated in DB or client; `timestamptz` everywhere; snake_case plural tables.
-3. **Four DB roles, none with BYPASSRLS**: `worklane_owner` (DDL), `worklane_app` (runtime), `worklane_worker` (outbox relay, one explicit cross-tenant policy), `worklane_readonly`.
+3. **Four DB roles, none with BYPASSRLS**: `trueteams_owner` (DDL), `trueteams_app` (runtime), `trueteams_worker` (outbox relay, one explicit cross-tenant policy), `trueteams_readonly`.
 4. **Prisma Migrate, forward-only**, run as a release step with a direct owner connection; expand/contract; rollback by app rollback, forward-fix, or PITR.
 5. **Optimistic locking (`version`, trigger-bumped)** by default; short READ COMMITTED transactions; whole-transaction retry on 40001/40P01.
 6. **Transactional outbox** (`SKIP LOCKED` relay with lease, at-least-once, inbox for consumer idempotency).

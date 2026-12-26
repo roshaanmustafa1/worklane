@@ -99,7 +99,7 @@
   --accent: var(--ice);
   --accent-foreground: var(--navy);
   --destructive: #ad302b;
-  --border: #cdd2d4;
+  --border: #c9d1e3;
   --input: #737c8c;
   --ring: var(--royal);
   --chart-1: var(--navy);
@@ -121,46 +121,45 @@
   --royal: #29497b;
   --soft-blue: #466b9f;
   --ice: #dfe6f1;
-  --surface: #f3f3f0;
-  --canvas: #e8eae8;
-  --column: #dce0e0;
+  --surface: #ffffff;
+  --canvas: #eef1f9;
+  --column: #dde4f4;
 }
 
-/* Neutral charcoal surfaces, with green kept for actions and selection. */
+/* Deep navy surfaces, the same as the website in dark mode. */
 .dark {
   --navigation: var(--card);
   --navigation-foreground: var(--foreground);
   --navigation-muted: var(--muted-foreground);
   --navigation-active: var(--accent);
   --warning: #e8b36a;
-  --info: #8fb0ff;
+  --info: #6fd0f5;
   --success: #5fd39b;
-  --primary: #3fc68a;
+  --primary: #8cc4ff;
   --primary-image: none;
-  --primary-hover: none;
-  --column: rgb(231 235 233 / 0.025);
-  --primary-foreground: #06140d;
-  --secondary: #1f2a25;
-  --secondary-foreground: #c4ecd8;
-  --muted: #1e2321;
-  --muted-foreground: #98a39e;
-  --accent: #202b26;
-  --accent-foreground: #d6f3e5;
+  --primary-hover: brightness(1.08);
+  --column: rgb(140 196 255 / 0.045);
+  --primary-foreground: #030818;
+  --secondary: #132450;
+  --secondary-foreground: #d5e6ff;
+  --muted: #101c3d;
+  --muted-foreground: #9fadcc;
+  --accent: #16295a;
+  --accent-foreground: #e0ecff;
   --destructive: #f58a84;
-  --border: #272d2a;
-  --input: #66726c;
-  --ring: #3fc68a;
-  --chart-1: #3fc68a;
-  --chart-2: #8fe0ba;
-  --chart-3: #5b9c7c;
-  --chart-4: #2f6b50;
+  --border: #1d2b50;
+  --input: #61739f;
+  --ring: #8cc4ff;
+  --chart-1: #8cc4ff;
+  --chart-2: #3d7bff;
+  --chart-3: #22b8e6;
+  --chart-4: #2a4590;
   --chart-5: var(--ink);
   --scrim: #000000;
-  --ink: #e7ebe9;
-  --surface: #161a18;
-  --canvas: #0d0d0d;
+  --ink: #eef3ff;
+  --surface: #0a1430;
+  --canvas: #030818;
 }
-
 @layer base {
   * {
     @apply border-border outline-ring;
@@ -190,6 +189,32 @@
   @supports not selector(::-webkit-scrollbar) {
     .board-scroll {
       scrollbar-color: var(--input) var(--column);
+    }
+  }
+  /* A column's own bar, matching the board's. Its track is lighter than the
+     column behind it. */
+  .column-scroll {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  .column-scroll::-webkit-scrollbar {
+    width: 12px;
+  }
+  .column-scroll::-webkit-scrollbar-track {
+    border-radius: 999px;
+    background: var(--surface);
+  }
+  .column-scroll::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: var(--input) padding-box;
+  }
+  .column-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: var(--primary);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .column-scroll {
+      scrollbar-color: var(--input) var(--surface);
     }
   }
   /* Keeps the app from shifting sideways as pages gain or lose a scrollbar. */
@@ -292,5 +317,168 @@
     details[open]::details-content {
       height: auto;
     }
+  }
+}
+
+/* Entrance: the children of a list or grid arrive one after another. Only the
+   start state is filled, so nothing keeps a transform afterwards. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+  .stagger > * {
+    animation: rise 400ms ease-out backwards;
+  }
+  .stagger > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .stagger > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .stagger > :nth-child(4) {
+    animation-delay: 180ms;
+  }
+  .stagger > :nth-child(5) {
+    animation-delay: 240ms;
+  }
+  .stagger > :nth-child(n + 6) {
+    animation-delay: 300ms;
+  }
+}
+
+/* Right-to-left (Arabic): arrows point the other way, and letter spacing is
+   removed because it breaks joined script. */
+[dir="rtl"]
+  :is(
+    .lucide-arrow-left,
+    .lucide-arrow-right,
+    .lucide-chevron-left,
+    .lucide-chevron-right
+  ) {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] * {
+  letter-spacing: normal;
+}
+
+/* iOS zooms into a field with smaller text when it is focused. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 1rem;
+  }
+}
+
+/* Theme changes reveal the new colours as a circle (lib/theme-transition.ts). */
+html[data-theme-switch]::view-transition-old(root),
+html[data-theme-switch]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* The dashboard's backdrop: the website hero's light, held still. */
+:root {
+  --app-glow:
+    radial-gradient(
+      36rem 62rem at 4% -12%,
+      rgb(61 123 255 / 0.28),
+      transparent 70%
+    ),
+    radial-gradient(
+      36rem 62rem at 96% -12%,
+      rgb(61 123 255 / 0.24),
+      transparent 70%
+    ),
+    radial-gradient(
+      64rem 36rem at 50% 108%,
+      rgb(61 123 255 / 0.18),
+      transparent 70%
+    );
+}
+.dark {
+  --app-glow:
+    radial-gradient(
+      36rem 62rem at 4% -12%,
+      rgb(61 123 255 / 0.45),
+      transparent 70%
+    ),
+    radial-gradient(
+      36rem 62rem at 96% -12%,
+      rgb(61 123 255 / 0.38),
+      transparent 70%
+    ),
+    radial-gradient(
+      64rem 36rem at 50% 108%,
+      rgb(61 123 255 / 0.26),
+      transparent 70%
+    );
+}
+/* The strip above the sticky header repeats it, so no flat band shows. */
+body:has(#main-content),
+body:has(#main-content) header.sticky::before {
+  background-image: var(--app-glow);
+  background-attachment: fixed;
+}
+
+/* Auth pages' left column: the website's navy, two beams and a low glow. */
+.auth-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      36rem 28rem at 50% 108%,
+      rgb(61 123 255 / 0.45),
+      transparent 70%
+    ),
+    radial-gradient(
+      30rem 30rem at 50% 38%,
+      rgb(35 90 200 / 0.28),
+      transparent 70%
+    ),
+    #030818;
+}
+.auth-backdrop::before,
+.auth-backdrop::after {
+  content: "";
+  position: absolute;
+  top: -14rem;
+  width: 11rem;
+  height: 44rem;
+  border-radius: 50%;
+  background: linear-gradient(#eef7ff, #3d7bff 45%, transparent 85%);
+  filter: blur(48px);
+  opacity: 0.65;
+}
+.auth-backdrop::before {
+  left: -2rem;
+  rotate: -34deg;
+}
+.auth-backdrop::after {
+  right: -2rem;
+  rotate: 34deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-backdrop::before,
+  .auth-backdrop::after {
+    animation: beam-sway 9s ease-in-out infinite alternate;
+  }
+  .auth-backdrop::after {
+    animation-delay: -4.5s;
+  }
+}
+@keyframes beam-sway {
+  from {
+    translate: -1.5rem 0;
+    scale: 0.9 1;
+  }
+  to {
+    translate: 1.5rem 0;
+    scale: 1.15 1;
   }
 }

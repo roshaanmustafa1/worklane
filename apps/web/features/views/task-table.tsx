@@ -18,6 +18,7 @@ import {
 import { Empty } from "../dashboard/shared"
 import { BoardToolbar } from "../kanban/board-toolbar"
 import { defaults, filterTasks } from "../kanban/filters"
+import { useTranslation } from "react-i18next"
 
 const columns = [
   "Task",
@@ -47,6 +48,7 @@ function preferences(): { hidden: Column[]; compact: boolean } {
 }
 
 export function TaskTable({ project }: { project?: string | undefined }) {
+  const { t: tr } = useTranslation()
   const { data, open, save } = useWorkspace()
   const toast = useToast()
   const [filters, setFilters] = useState(defaults)
@@ -98,7 +100,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
     setPending(false)
     if (message) setError(message)
     else {
-      toast.add({ title: "Updated " + chosen.length + " selected tasks" })
+      toast.add({ title: tr("updatedTasks", { count: chosen.length }) })
       setSelected([])
     }
   }
@@ -124,14 +126,14 @@ export function TaskTable({ project }: { project?: string | undefined }) {
               onClick={() => remember({ ...view, compact })}
               className="aria-pressed:bg-card aria-pressed:shadow-xs"
             >
-              {compact ? "Compact" : "Comfortable"}
+              {compact ? tr("Compact") : tr("Comfortable")}
             </Button>
           ))}
         </div>
         <details>
-          <summary className="cursor-pointer">Columns</summary>
+          <summary className="cursor-pointer">{tr("Columns")}</summary>
           <fieldset className="mt-2 flex flex-wrap gap-3">
-            <legend className="sr-only">Visible columns</legend>
+            <legend className="sr-only">{tr("Visible columns")}</legend>
             {columns.slice(1).map((column) => (
               <label key={column} className="flex gap-1.5">
                 <input
@@ -147,13 +149,13 @@ export function TaskTable({ project }: { project?: string | undefined }) {
                     })
                   }
                 />
-                {column}
+                {tr(column)}
               </label>
             ))}
           </fieldset>
         </details>
         <label className="ms-auto flex items-center gap-2">
-          Sort by
+          {tr("Sort by")}
           <Select
             value={sort.column}
             onChange={(event) =>
@@ -165,7 +167,9 @@ export function TaskTable({ project }: { project?: string | undefined }) {
             }
           >
             {columns.map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c}>
+                {tr(c)}
+              </option>
             ))}
           </Select>
         </label>
@@ -173,7 +177,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
           variant="outline"
           size="icon"
           aria-label={
-            sort.descending ? "Sorted descending" : "Sorted ascending"
+            sort.descending ? tr("Sorted descending") : tr("Sorted ascending")
           }
           onClick={() => setSort({ ...sort, descending: !sort.descending })}
         >
@@ -183,12 +187,14 @@ export function TaskTable({ project }: { project?: string | undefined }) {
       <Reveal open={chosen.length > 0}>
         <div
           role="group"
-          aria-label="Bulk actions"
+          aria-label={tr("Bulk actions")}
           className="flex flex-wrap items-center gap-2 rounded-2xl border border-ring bg-card p-3 text-sm"
         >
-          <span className="font-medium">{chosen.length} selected</span>
+          <span className="font-medium">
+            {chosen.length} {tr("selected")}
+          </span>
           <Select
-            aria-label="Set status"
+            aria-label={tr("Set status")}
             value=""
             disabled={pending}
             onChange={(e) => {
@@ -196,20 +202,22 @@ export function TaskTable({ project }: { project?: string | undefined }) {
               if (stage) void apply({ stage })
             }}
           >
-            <option value="">Set status…</option>
+            <option value="">{tr("Set status…")}</option>
             {stages.map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>
+                {tr(s)}
+              </option>
             ))}
           </Select>
           <Select
-            aria-label="Set assignee"
+            aria-label={tr("Set assignee")}
             value=""
             disabled={pending}
             onChange={(e) => {
               if (e.target.value) void apply({ owner: e.target.value })
             }}
           >
-            <option value="">Set assignee…</option>
+            <option value="">{tr("Set assignee…")}</option>
             {data.members.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
@@ -217,7 +225,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
             ))}
           </Select>
           <Select
-            aria-label="Set priority"
+            aria-label={tr("Set priority")}
             value=""
             disabled={pending}
             onChange={(e) => {
@@ -225,13 +233,15 @@ export function TaskTable({ project }: { project?: string | undefined }) {
               if (priority) void apply({ priority })
             }}
           >
-            <option value="">Set priority…</option>
+            <option value="">{tr("Set priority…")}</option>
             {priorities.map((p) => (
-              <option key={p}>{p}</option>
+              <option key={p} value={p}>
+                {tr(p)}
+              </option>
             ))}
           </Select>
           <Button variant="ghost" size="sm" onClick={() => setSelected([])}>
-            Clear selection
+            {tr("Clear selection")}
           </Button>
         </div>
       </Reveal>
@@ -241,22 +251,22 @@ export function TaskTable({ project }: { project?: string | undefined }) {
         </p>
       )}
       <p role="status" className="text-xs text-muted-foreground">
-        {rows.length} of {data.tasks.length} tasks
+        {rows.length} {tr("of")} {data.tasks.length} {tr("tasks")}
       </p>
       {!rows.length ? (
         <Empty>
           {data.tasks.length
-            ? "No tasks match these filters."
-            : "No tasks yet. Add one to get started."}
+            ? tr("No tasks match these filters.")
+            : tr("No tasks yet. Add one to get started.")}
         </Empty>
       ) : view.compact ? (
-        <ul className="divide-y rounded-2xl border bg-card shadow-panel">
+        <ul className="stagger divide-y rounded-2xl border bg-card shadow-panel">
           {rows.map((task) => (
             <li key={task.id} className="flex items-start gap-3 p-3 text-sm">
               <input
                 type="checkbox"
                 className="mt-1 size-4 accent-primary"
-                aria-label={"Select " + task.title}
+                aria-label={tr("Select {{name}}", { name: task.title })}
                 checked={selected.includes(task.id)}
                 onChange={(e) => toggle(task.id, e.target.checked)}
               />
@@ -272,12 +282,15 @@ export function TaskTable({ project }: { project?: string | undefined }) {
                     .slice(1)
                     .map((column) =>
                       column === "Due"
-                        ? "Due " +
+                        ? tr("Due") +
+                          " " +
                           formatDay(task.due, {
                             month: "short",
                             day: "numeric",
                           })
-                        : cell(task, column)
+                        : column === "Status" || column === "Priority"
+                          ? tr(cell(task, column))
+                          : cell(task, column)
                     )
                     .filter(Boolean)
                     .join(" · ")}
@@ -290,7 +303,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
         <div
           className="overflow-x-auto rounded-2xl border bg-card shadow-panel"
           role="region"
-          aria-label="Task table"
+          aria-label={tr("Task table")}
           tabIndex={0}
         >
           <table className="w-full text-start text-sm">
@@ -300,7 +313,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
                   <input
                     type="checkbox"
                     className="size-4 accent-primary"
-                    aria-label="Select all shown tasks"
+                    aria-label={tr("Select all shown tasks")}
                     checked={chosen.length === rows.length}
                     ref={(box) => {
                       if (box)
@@ -335,7 +348,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
                         })
                       }
                     >
-                      {column}
+                      {tr(column)}
                       {sort.column === column &&
                         (sort.descending ? " ↓" : " ↑")}
                     </button>
@@ -356,7 +369,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
                     <input
                       type="checkbox"
                       className="size-4 accent-primary"
-                      aria-label={"Select " + task.title}
+                      aria-label={tr("Select {{name}}", { name: task.title })}
                       checked={selected.includes(task.id)}
                       onChange={(e) => toggle(task.id, e.target.checked)}
                     />
@@ -384,7 +397,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
                         </button>
                       ) : column === "Due" ? (
                         (!task.done && task.due < localDay()
-                          ? "Overdue · "
+                          ? tr("Overdue") + " · "
                           : "") +
                         formatDay(task.due, { month: "short", day: "numeric" })
                       ) : (

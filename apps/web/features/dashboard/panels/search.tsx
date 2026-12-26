@@ -10,17 +10,19 @@ import { cn } from "@/lib/utils"
 import { useWorkspace } from "../context"
 import { roleName } from "../modules"
 import { Avatar, tones } from "../shared"
+import { useTranslation } from "react-i18next"
 
 const item =
   "group/item flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent"
 const tile = "grid size-8 shrink-0 place-items-center rounded-xl"
 
 function Group({ title, children }: { title: string; children: ReactNode[] }) {
+  const { t: tr } = useTranslation()
   if (!children.length) return null
   return (
-    <section aria-label={title}>
+    <section aria-label={tr(title)}>
       <h3 className="px-2.5 pt-3 pb-1 text-[0.6875rem] font-semibold tracking-widest text-muted-foreground uppercase">
-        {title}
+        {tr(title)}
       </h3>
       {children}
     </section>
@@ -58,6 +60,7 @@ function Result({
 }
 
 export function Search() {
+  const { t: tr } = useTranslation()
   const { data, navigate, open } = useWorkspace()
   const [query, setQuery] = useState("")
   const root = useRef<HTMLDivElement>(null)
@@ -97,24 +100,24 @@ export function Search() {
         />
         <input
           autoFocus
-          aria-label="Search"
-          placeholder="Search projects, tasks or people"
+          aria-label={tr("Search")}
+          placeholder={tr("Search projects, tasks or people")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
         />
         <DialogClose
-          aria-label="Close search"
+          aria-label={tr("Close search")}
           className="cursor-pointer rounded-md border bg-muted px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-ring"
         >
           Esc
         </DialogClose>
       </div>
       <p role="status" className="sr-only">
-        {total} results
+        {total} {tr("results")}
       </p>
       <div className="h-96 max-h-[55vh] overflow-y-auto px-2 pb-2">
-        <Group title="Projects">
+        <Group title={tr("Projects")}>
           {projects.map((p) => (
             <Result
               key={p.id}
@@ -124,14 +127,14 @@ export function Search() {
                 </span>
               }
               title={p.name}
-              detail={
-                data.tasks.filter((t) => t.project === p.id).length + " tasks"
-              }
+              detail={tr("taskCount", {
+                count: data.tasks.filter((t) => t.project === p.id).length,
+              })}
               onClick={() => navigate({ project: p.id })}
             />
           ))}
         </Group>
-        <Group title="Tasks">
+        <Group title={tr("Tasks")}>
           {tasks.map((t) => (
             <Result
               key={t.id}
@@ -147,7 +150,7 @@ export function Search() {
               title={t.title}
               detail={
                 (data.projects.find((p) => p.id === t.project)?.name ??
-                  "Task") +
+                  tr("Task")) +
                 " · " +
                 t.stage
               }
@@ -155,20 +158,20 @@ export function Search() {
             />
           ))}
         </Group>
-        <Group title="People">
+        <Group title={tr("People")}>
           {people.map((m) => (
             <Result
               key={m.id}
               icon={<Avatar member={m} />}
               title={m.name}
-              detail={roleName(m.role)}
+              detail={tr(roleName(m.role))}
               onClick={() => navigate("Team")}
             />
           ))}
         </Group>
         {!total && (
           <p className="py-16 text-center text-sm text-muted-foreground">
-            No matches for “{query.trim()}”
+            {tr("No matches for “{{query}}”", { query: query.trim() })}
           </p>
         )}
       </div>
@@ -176,7 +179,7 @@ export function Search() {
         aria-hidden
         className="flex justify-between gap-3 border-t bg-muted/50 px-4 py-2 text-xs text-muted-foreground"
       >
-        <span>↑ ↓ to move · ↵ to open</span>
+        <span>{tr("↑ ↓ to move · ↵ to open")}</span>
         <span className="truncate">{data.workspace.name}</span>
       </p>
     </div>

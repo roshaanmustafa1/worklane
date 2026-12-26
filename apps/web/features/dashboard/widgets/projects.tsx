@@ -3,24 +3,31 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../context"
 import { tones } from "../shared"
+import { useTranslation } from "react-i18next"
 
 const icons = { success: Globe, info: Smartphone, warning: Megaphone }
 export function Projects() {
+  const { t: tr } = useTranslation()
   const { data, navigate } = useWorkspace()
   const active = data.projects.filter((p) => !p.archived)
   if (!active.length)
     return (
       <section className="space-y-3 rounded-2xl border bg-card p-5 text-sm shadow-panel">
-        <h2 className="font-semibold">No projects yet</h2>
+        <h2 className="font-semibold">{tr("No projects yet")}</h2>
         <p className="text-muted-foreground">
-          Create a project to start planning tasks.
+          {tr("Create a project to start planning tasks.")}
         </p>
-        <Button onClick={() => navigate("Projects")}>Create a project</Button>
+        <Button onClick={() => navigate("Projects")}>
+          {tr("Create a project")}
+        </Button>
       </section>
     )
   return (
-    <section aria-label="Projects" className="grid gap-4 md:grid-cols-3">
-      <h2 className="sr-only">Projects</h2>
+    <section
+      aria-label={tr("Projects")}
+      className="stagger grid gap-4 md:grid-cols-3"
+    >
+      <h2 className="sr-only">{tr("Projects")}</h2>
       {active.map((project) => {
         const tasks = data.tasks.filter((t) => t.project === project.id)
         const done = tasks.filter((t) => t.done).length
@@ -49,7 +56,7 @@ export function Projects() {
             <span className="block space-y-2">
               <span className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>
-                  {done} of {tasks.length} tasks
+                  {done} {tr("of")} {tasks.length} {tr("tasks")}
                 </span>
                 <strong className="text-foreground">{percent}%</strong>
               </span>

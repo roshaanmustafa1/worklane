@@ -2,6 +2,7 @@ import { changeTask } from "./task-fields"
 import { changeCollaboration } from "../../tasks/data/collaboration"
 import { changeProject } from "./projects"
 import { changeModule, isModuleChange } from "./modules"
+import { canManage } from "../modules"
 import { ValidationError } from "./errors"
 import { makeDemo } from "./fixtures"
 import {
@@ -48,6 +49,7 @@ function apply(data: Dashboard, change: Change): Dashboard {
       return changed ? apply(next, { type: "edit", id, fields }) : next
     }, data)
   if (isModuleChange(change)) return changeModule(data, change)
+  if (change.type === "delete-task") return deleteTask(data, change.id)
   if (change.type === "layout") return { ...data, hidden: change.hidden }
   if (change.type === "read")
     return {
@@ -56,6 +58,8 @@ function apply(data: Dashboard, change: Change): Dashboard {
     }
   if (
     change.type === "add-list" ||
+    change.type === "rename-list" ||
+    change.type === "delete-list" ||
     change.type === "create-project" ||
     change.type === "edit-project" ||
     change.type === "archive-project" ||
@@ -84,6 +88,23 @@ function apply(data: Dashboard, change: Change): Dashboard {
     ...data,
     tasks,
     activity: [entry, ...data.activity].slice(0, ACTIVITY_LIMIT),
+  }
+}
+/** What the server removes with a task; issues stay, without their link. */
+function deleteTask(data: Dashboard, id: string): Dashboard {
+  if (!canManage(data.viewer.role))
+    throw new ValidationError("Your role does not allow this.")
+  if (!data.tasks.some((task) => task.id === id))
+    throw new ValidationError("This task no longer exists.")
+  return {
+    ...data,
+    tasks: data.tasks.filter((task) => task.id !== id),
+    activity: data.activity.filter((entry) => entry.task !== id),
+    timeEntries: data.timeEntries.filter((entry) => entry.task !== id),
+    timer: data.timer?.task === id ? null : data.timer,
+    issues: data.issues.map((issue) =>
+      issue.task === id ? { ...issue, task: "" } : issue
+    ),
   }
 }
 export const demoProvider: DashboardProvider = {

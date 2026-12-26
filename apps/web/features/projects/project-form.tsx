@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useWorkspace } from "../dashboard/context"
 import { DESCRIPTION_LIMIT, NAME_LIMIT } from "../dashboard/data/projects"
 import { accents, type Project } from "../dashboard/model"
+import { useTranslation } from "react-i18next"
 
 export const accentNames = { success: "Green", info: "Blue", warning: "Amber" }
 
@@ -16,6 +17,7 @@ export function ProjectForm({
   project?: Project
   close: () => void
 }) {
+  const { t } = useTranslation()
   const { data, save } = useWorkspace()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
@@ -48,11 +50,13 @@ export function ProjectForm({
       onKeyDown={(event) => {
         if (event.key === "Escape" && !pending) close()
       }}
-      aria-label={project ? "Edit " + project.name : "New project"}
+      aria-label={
+        project ? t("Edit {{name}}", { name: project.name }) : t("New project")
+      }
       className="grid gap-3 rounded-2xl border border-ring bg-card p-4 text-sm font-medium shadow-panel motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in"
     >
       <label className="grid gap-1.5">
-        Project name
+        {t("Project name")}
         <Input
           name="name"
           autoFocus
@@ -62,7 +66,7 @@ export function ProjectForm({
         />
       </label>
       <label className="grid gap-1.5">
-        Description
+        {t("Description")}
         <Textarea
           name="description"
           maxLength={DESCRIPTION_LIMIT}
@@ -70,17 +74,17 @@ export function ProjectForm({
         />
       </label>
       <label className="grid gap-1.5">
-        Color
+        {t("Color")}
         <Select name="accent" defaultValue={project?.accent ?? "info"}>
           {accents.map((accent) => (
             <option key={accent} value={accent}>
-              {accentNames[accent]}
+              {t(accentNames[accent])}
             </option>
           ))}
         </Select>
       </label>
       <fieldset className="grid gap-1.5">
-        <legend className="mb-1.5">Team members</legend>
+        <legend className="mb-1.5">{t("Team members")}</legend>
         {data.members.map((member) => (
           <label
             key={member.id}
@@ -104,7 +108,7 @@ export function ProjectForm({
       )}
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={pending}>
-          {project ? "Save project" : "Create project"}
+          {project ? t("Save project") : t("Create project")}
         </Button>
         <Button
           type="button"
@@ -113,7 +117,7 @@ export function ProjectForm({
           disabled={pending}
           onClick={close}
         >
-          Cancel
+          {t("Cancel")}
         </Button>
       </div>
     </form>

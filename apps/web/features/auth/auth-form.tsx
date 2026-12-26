@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { connected, nextPath, request } from "../api/client"
 import { SocialButtons } from "./social-buttons"
+import { useTranslation } from "react-i18next"
 
 type FieldName = "name" | "email" | "password" | "confirm"
 export type AuthMode = "sign-in" | "sign-up" | "forgot" | "reset"
@@ -127,6 +128,7 @@ const unchanging = () => () => {}
 
 /** The account forms. Without an API they are a preview that sends nothing. */
 export function AuthForm({ mode }: { mode: AuthMode }) {
+  const { t } = useTranslation()
   const config = modes[mode]
   const signIn = mode === "sign-in"
   const [visible, setVisible] = useState(false)
@@ -172,18 +174,18 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   if (connected && mode === "reset" && missingToken)
     return (
       <p role="alert" className="text-sm text-destructive">
-        This reset link is not valid. Request a new one.
+        {t("This reset link is not valid. Request a new one.")}
       </p>
     )
   if (done)
     return (
       <div className="space-y-3 text-sm">
-        <p role="status">{result}</p>
+        <p role="status">{t(result)}</p>
         <Link
           href="/sign-in"
           className="font-medium text-primary underline-offset-4 hover:underline"
         >
-          Sign in
+          {t("Sign in")}
         </Link>
       </div>
     )
@@ -196,7 +198,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     >
       {!connected && (
         <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground sm:col-span-2">
-          Preview only: nothing you type here is sent or saved yet.
+          {t("Preview only: nothing you type here is sent or saved yet.")}
         </p>
       )}
       {config.fields.map((name) => {
@@ -214,14 +216,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           >
             <div className="flex items-center justify-between gap-3 text-sm">
               <label htmlFor={name} className="font-medium">
-                {field.label}
+                {t(field.label)}
               </label>
               {signIn && name === "password" && (
                 <Link
                   href="/forgot-password"
                   className="text-primary underline-offset-4 hover:underline"
                 >
-                  Forgot password?
+                  {t("Forgot password?")}
                 </Link>
               )}
             </div>
@@ -230,7 +232,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                 id={name}
                 name={name}
                 required
-                placeholder={field.placeholder}
+                placeholder={field.placeholder && t(field.placeholder)}
                 className={cn(
                   "h-[3.25rem] rounded-full border-border bg-card px-4 shadow-xs transition-[border-color,box-shadow] placeholder:text-muted-foreground/50 focus-visible:border-foreground/40 focus-visible:ring-4 focus-visible:ring-foreground/10 focus-visible:ring-offset-0",
                   password && "pe-12"
@@ -256,7 +258,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
               {password && (
                 <button
                   type="button"
-                  aria-label="Show password"
+                  aria-label={t("Show password")}
                   aria-pressed={visible}
                   onClick={() => setVisible(!visible)}
                   className="absolute inset-y-0 end-0 grid w-12 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-ring"
@@ -271,7 +273,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             </div>
             {hint && (
               <p id={name + "-hint"} className="text-xs text-muted-foreground">
-                {hint}
+                {t(hint)}
               </p>
             )}
           </div>
@@ -283,7 +285,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           role="alert"
           className="text-sm text-destructive sm:col-span-2"
         >
-          {error}
+          {t(error)}
         </p>
       )}
       <Button
@@ -292,7 +294,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         className="h-[3.25rem] w-full rounded-full bg-foreground text-base font-semibold text-background shadow-[0_16px_28px_-10px_rgb(0_0_0/0.45)] hover:bg-foreground/90 sm:col-span-2"
         disabled={busy}
       >
-        {config.submit}
+        {t(config.submit)}
       </Button>
       {(mode === "sign-in" || mode === "sign-up") && (
         <div className="pt-3 sm:col-span-2">
@@ -300,7 +302,10 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             onChoose={(provider) => {
               setError("")
               setResult(
-                provider + " sign-in is not set up yet. Use your email instead."
+                t(
+                  "{{provider}} sign-in is not set up yet. Use your email instead.",
+                  { provider }
+                )
               )
             }}
           />
@@ -310,7 +315,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         role="status"
         className="text-sm text-muted-foreground empty:hidden sm:col-span-2"
       >
-        {result}
+        {t(result)}
       </p>
     </form>
   )

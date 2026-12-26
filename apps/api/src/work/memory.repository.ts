@@ -1,4 +1,4 @@
-import type { TaskAttachmentRecord } from "@worklane/api-contracts"
+import type { TaskAttachmentRecord } from "@trueteams/api-contracts"
 import type { ChatState } from "./repository.js"
 import type {
   ActivityRecord,
@@ -7,8 +7,9 @@ import type {
   ProjectRecord,
   SubtaskRecord,
   TaskRecord,
-} from "@worklane/api-contracts"
+} from "@trueteams/api-contracts"
 import { MESSAGE_LIMIT, type WorkRepository } from "./repository.js"
+import type { MemoryRecordsRepository } from "../records/memory.repository.js"
 
 /** For development and tests only: data is lost when the process stops. */
 export class MemoryWorkRepository implements WorkRepository {
@@ -17,6 +18,20 @@ export class MemoryWorkRepository implements WorkRepository {
   private comments: CommentRecord[] = []
   private subtasks: SubtaskRecord[] = []
   private attachments: (TaskAttachmentRecord & { data: Buffer })[] = []
+  /** Records hang off tasks, as the database's foreign keys do. */
+  constructor(private readonly records: MemoryRecordsRepository) {}
+  async deleteTask(workspaceId: string, id: string) {
+    const kept = (row: { workspaceId: string; taskId: string }) =>
+      row.workspaceId !== workspaceId || row.taskId !== id
+    this.tasks = this.tasks.filter(
+      (t) => t.workspaceId !== workspaceId || t.id !== id
+    )
+    this.comments = this.comments.filter(kept)
+    this.subtasks = this.subtasks.filter(kept)
+    this.attachments = this.attachments.filter(kept)
+    this.activity = this.activity.filter(kept)
+    await this.records.forgetTask(workspaceId, id)
+  }
   async listAttachments(workspaceId: string, taskId?: string) {
     return this.attachments
       .filter((a) => a.workspaceId === workspaceId)
@@ -49,6 +64,14 @@ export class MemoryWorkRepository implements WorkRepository {
     const index = this.projects.findIndex((p) => p.id === project.id)
     if (index < 0) this.projects.push(structuredClone(project))
     else this.projects[index] = structuredClone(project)
+  }
+  async changeList(project: ProjectRecord, from: string, to: string) {
+    await this.saveProject(project)
+    this.tasks = this.tasks.map((task) =>
+      task.projectId === project.id && task.stage === from
+        ? { ...task, stage: to, version: task.version + 1 }
+        : task
+    )
   }
   async deleteProject(workspaceId: string, id: string) {
     this.messages = this.messages.filter((m) => m.projectId !== id)

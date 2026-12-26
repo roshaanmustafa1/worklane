@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import type { Change } from "../dashboard/model"
+import { useTranslation } from "react-i18next"
 
 export type Field = {
   name: string
@@ -35,6 +36,7 @@ export function RecordForm({
   cancel?: () => void
   className?: string
 }) {
+  const { t } = useTranslation()
   const { save } = useWorkspace()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
@@ -58,7 +60,7 @@ export function RecordForm({
   }
   return (
     <form
-      aria-label={label}
+      aria-label={t(label)}
       onSubmit={submit}
       onKeyDown={(e) => {
         if (e.key === "Escape" && !pending) cancel?.()
@@ -77,7 +79,7 @@ export function RecordForm({
               : "grid min-w-0 content-start gap-1.5"
           }
         >
-          {field.label}
+          {t(field.label)}
           {field.type === "textarea" ? (
             <Textarea
               name={field.name}
@@ -94,7 +96,7 @@ export function RecordForm({
                     : option
                 return (
                   <option key={item.value} value={item.value}>
-                    {item.label}
+                    {t(item.label)}
                   </option>
                 )
               })}
@@ -114,7 +116,7 @@ export function RecordForm({
       ))}
       {error && (
         <p role="alert" className="text-destructive sm:col-span-2">
-          {error}
+          {t(error)}
         </p>
       )}
       <div className="flex gap-2 sm:col-span-2">
@@ -123,7 +125,7 @@ export function RecordForm({
         </Button>
         {cancel && (
           <Button type="button" size="sm" variant="ghost" onClick={cancel}>
-            Cancel
+            {t("Cancel")}
           </Button>
         )}
       </div>

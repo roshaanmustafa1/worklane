@@ -6,7 +6,7 @@ Status: **Proposed — pending architecture approval.**
 
 - **Prisma Migrate, forward-only, SQL committed to Git.** Prisma has no down migrations; rollback is a _procedure_ (below), not a file.
 - The migration history is the only way schema changes. No manual DDL on shared environments, no `prisma db push`, no editing an applied migration.
-- **Two credentials:** `DIRECT_URL` (`worklane_owner`, direct connection, DDL) for migrate; `DATABASE_URL` (`worklane_app`, pooled) for the app. Migrations never run with the app role; the app never holds DDL rights.
+- **Two credentials:** `DIRECT_URL` (`trueteams_owner`, direct connection, DDL) for migrate; `DATABASE_URL` (`trueteams_app`, pooled) for the app. Migrations never run with the app role; the app never holds DDL rights.
 - **Migrations run as a release step, not at application start** (avoids N replicas racing, and failing boots). Command: `prisma migrate deploy` (not `migrate dev`) from CI/CD or a one-off job, followed by the convention check.
 - `prisma migrate dev` is for a disposable local database only. Its shadow database needs the cluster roles and `app` schema to exist (run `sql/00_roles.sql` and `sql/01_database_setup.sql` first).
 

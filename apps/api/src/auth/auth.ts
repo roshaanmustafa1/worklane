@@ -75,7 +75,7 @@ export function createAuth(
     invitation: [],
   }
   return betterAuth({
-    appName: "Worklane",
+    appName: "TrueTeams",
     baseURL: config.apiUrl,
     basePath: "/api/auth",
     secret: config.secret,
@@ -99,7 +99,7 @@ export function createAuth(
       sendResetPassword: async ({ user, url }) => {
         mailer.send({
           to: user.email,
-          subject: "Reset your Worklane password",
+          subject: "Reset your TrueTeams password",
           text:
             "Use this link to choose a new password:\n" +
             url +
@@ -113,7 +113,7 @@ export function createAuth(
       sendVerificationEmail: async ({ user, url }) => {
         mailer.send({
           to: user.email,
-          subject: "Confirm your Worklane email",
+          subject: "Confirm your TrueTeams email",
           text: "Confirm your email address:\n" + url,
         })
       },
@@ -128,7 +128,7 @@ export function createAuth(
         sendInvitationEmail: async (data) => {
           mailer.send({
             to: data.email,
-            subject: "You are invited to a Worklane workspace",
+            subject: "You are invited to a TrueTeams workspace",
             text:
               data.inviter.user.name +
               " invited you to " +

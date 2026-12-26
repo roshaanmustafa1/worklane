@@ -16,6 +16,7 @@ import {
 import { AssigneePicker, readAssignees } from "./assignee-picker"
 import { TaskChecklist } from "./task-checklist"
 import { TaskFiles } from "./task-files"
+import { useTranslation } from "react-i18next"
 
 const formId = "task-edit"
 const label =
@@ -25,6 +26,7 @@ const panel = "min-w-0 rounded-2xl border p-4"
 
 /** Everything about a task, open for editing. */
 export function TaskEditForm({ task }: { task: Task }) {
+  const { t } = useTranslation()
   const { data, save, open } = useWorkspace()
   const toast = useToast()
   const [pending, setPending] = useState(false)
@@ -58,7 +60,7 @@ export function TaskEditForm({ task }: { task: Task }) {
       setError(message)
       setPending(false)
     } else {
-      toast.add({ title: "Card updated", description: fields.title })
+      toast.add({ title: t("Card updated"), description: fields.title })
       close()
     }
   }
@@ -71,7 +73,7 @@ export function TaskEditForm({ task }: { task: Task }) {
         <div className="min-w-0 space-y-5 md:col-span-2">
           <fieldset disabled={pending} className="space-y-5">
             <label className={label}>
-              Task name
+              {t("Task name")}
               <Input
                 name="title"
                 form={formId}
@@ -83,14 +85,16 @@ export function TaskEditForm({ task }: { task: Task }) {
               />
             </label>
             <label className={label}>
-              Description
+              {t("Description")}
               <Textarea
                 name="description"
                 form={formId}
                 className={cn(control, "min-h-32 rounded-2xl")}
                 maxLength={10000}
                 defaultValue={task.description}
-                placeholder="Add context, requirements, or a definition of done."
+                placeholder={t(
+                  "Add context, requirements, or a definition of done."
+                )}
               />
             </label>
             <AssigneePicker form={formId} selected={assigneesOf(task)} />
@@ -107,9 +111,9 @@ export function TaskEditForm({ task }: { task: Task }) {
             disabled={pending}
             className={cn(panel, "space-y-4 bg-muted/50 md:sticky md:top-0")}
           >
-            <legend className="sr-only">Properties</legend>
+            <legend className="sr-only">{t("Properties")}</legend>
             <label className={label}>
-              Project
+              {t("Project")}
               <Select
                 name="project"
                 form={formId}
@@ -127,7 +131,7 @@ export function TaskEditForm({ task }: { task: Task }) {
               </Select>
             </label>
             <label className={label}>
-              Status
+              {t("Status")}
               <Select
                 name="stage"
                 form={formId}
@@ -135,12 +139,14 @@ export function TaskEditForm({ task }: { task: Task }) {
                 className={control}
               >
                 {stages.map((stage) => (
-                  <option key={stage}>{stage}</option>
+                  <option key={stage} value={stage}>
+                    {t(stage)}
+                  </option>
                 ))}
               </Select>
             </label>
             <label className={label}>
-              Priority
+              {t("Priority")}
               <Select
                 name="priority"
                 form={formId}
@@ -148,12 +154,14 @@ export function TaskEditForm({ task }: { task: Task }) {
                 className={control}
               >
                 {priorities.map((priority) => (
-                  <option key={priority}>{priority}</option>
+                  <option key={priority} value={priority}>
+                    {t(priority)}
+                  </option>
                 ))}
               </Select>
             </label>
             <label className={label}>
-              Start date
+              {t("Start date")}
               <Input
                 type="date"
                 name="start"
@@ -164,7 +172,7 @@ export function TaskEditForm({ task }: { task: Task }) {
               />
             </label>
             <label className={label}>
-              Due date
+              {t("Due date")}
               <Input
                 type="date"
                 name="due"
@@ -194,10 +202,10 @@ export function TaskEditForm({ task }: { task: Task }) {
           disabled={pending}
           onClick={close}
         >
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button type="submit" form={formId} disabled={pending}>
-          {pending ? "Saving…" : "Save changes"}
+          {pending ? t("Saving…") : t("Save changes")}
         </Button>
       </div>
     </div>

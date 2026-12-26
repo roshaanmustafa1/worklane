@@ -1,3 +1,5 @@
+import { translate } from "@/lib/i18n"
+import { currentLocale } from "@/lib/i18n"
 import { Folder, Users } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Dashboard, Member, Project } from "../dashboard/model"
@@ -14,22 +16,22 @@ const solid = {
 
 export function dayLabel(time: number) {
   const day = new Date(time).toDateString()
-  if (day === new Date().toDateString()) return "Today"
+  if (day === new Date().toDateString()) return translate("Today")
   if (day === new Date(Date.now() - 86_400_000).toDateString())
-    return "Yesterday"
-  return new Date(time).toLocaleDateString("en-US", {
+    return translate("Yesterday")
+  return new Date(time).toLocaleDateString(currentLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
   })
 }
 export const clock = (time: number) =>
-  new Date(time).toLocaleTimeString("en-US", {
+  new Date(time).toLocaleTimeString(currentLocale(), {
     hour: "numeric",
     minute: "2-digit",
   })
 export const listTime = (time: number) =>
-  dayLabel(time) === "Today" ? clock(time) : dayLabel(time)
+  dayLabel(time) === translate("Today") ? clock(time) : dayLabel(time)
 
 export const chatKey = (chat: Chat) =>
   !chat ? "team" : "member" in chat ? chat.member : chat.project
@@ -50,17 +52,21 @@ export function contacts(data: Dashboard) {
     .map((member) => ({
       chat: { member: member.id },
       name: member.name,
-      detail: roleName(member.role),
+      detail: translate(roleName(member.role)),
       member,
     }))
   const teams: Contact[] = [
-    { chat: null, name: "Team chat", detail: "Everyone in the workspace" },
+    {
+      chat: null,
+      name: translate("Team chat"),
+      detail: translate("Everyone in the workspace"),
+    },
     ...data.projects
       .filter((p) => !p.archived)
       .map((project) => ({
         chat: { project: project.id },
         name: project.name,
-        detail: "Project team",
+        detail: translate("Project team"),
         project,
       })),
   ]

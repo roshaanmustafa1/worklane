@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { request } from "../api/client"
 import { SettingsSection } from "./settings-section"
+import { useTranslation } from "react-i18next"
 
 const fields = [
   ["currentPassword", "Current password", "current-password"],
@@ -11,6 +12,7 @@ const fields = [
 ] as const
 
 export function PasswordCard() {
+  const { t } = useTranslation()
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState({ text: "", failed: false })
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -20,7 +22,7 @@ export function PasswordCard() {
     const value = (name: string) => String(form.get(name) ?? "")
     if (value("newPassword") !== value("confirm"))
       return setMessage({
-        text: "The new passwords do not match.",
+        text: t("The new passwords do not match."),
         failed: true,
       })
     setPending(true)
@@ -35,7 +37,7 @@ export function PasswordCard() {
       })
       element.reset()
       setMessage({
-        text: "Password changed. Other devices were signed out.",
+        text: t("Password changed. Other devices were signed out."),
         failed: false,
       })
     } catch (reason) {
@@ -43,7 +45,7 @@ export function PasswordCard() {
         text:
           reason instanceof Error
             ? reason.message
-            : "Could not change the password.",
+            : t("Could not change the password."),
         failed: true,
       })
     }
@@ -51,14 +53,14 @@ export function PasswordCard() {
   }
   return (
     <SettingsSection
-      title="Password"
-      description="Changing it signs out your other devices."
+      title={t("Password")}
+      description={t("Changing it signs out your other devices.")}
     >
       <form onSubmit={submit} className="space-y-4 p-5 text-sm">
         <div className="grid gap-3 sm:grid-cols-3">
           {fields.map(([name, label, autoComplete]) => (
             <label key={name} className="grid gap-1.5 font-medium">
-              {label}
+              {t(label)}
               <Input
                 name={name}
                 type="password"
@@ -79,7 +81,7 @@ export function PasswordCard() {
           </p>
         )}
         <Button type="submit" size="sm" disabled={pending}>
-          Change password
+          {t("Change password")}
         </Button>
       </form>
     </SettingsSection>

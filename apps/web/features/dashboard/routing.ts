@@ -1,12 +1,6 @@
 import type { Panel, View } from "./context"
 
-const panels = [
-  "search",
-  "notifications",
-  "profile",
-  "add",
-  "customize",
-] as const
+const panels = ["search", "notifications", "add", "customize"] as const
 let closing = false
 
 function url(edit: (params: URLSearchParams) => void) {
@@ -43,11 +37,11 @@ function panelIsOpen() {
 }
 /** True when this app added the history entry, so closing can go back. */
 function pushedByPanel() {
-  return Boolean(window.history.state?.worklanePanel)
+  return Boolean(window.history.state?.trueteamsPanel)
 }
 // A fresh state object each time lets Next.js observe the URL change.
 function entryState(panel: boolean) {
-  return panel ? { worklanePanel: true } : null
+  return panel ? { trueteamsPanel: true } : null
 }
 
 export function panelFromParams(params: {

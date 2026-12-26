@@ -26,9 +26,9 @@ Indexes: partial relay index `(available_at, seq) WHERE status IN ('pending','pr
 
 ## Privileges
 
-- `worklane_app`: `SELECT, INSERT` only, under tenant RLS — the business transaction can append, never edit or delete events.
-- `worklane_worker`: `SELECT, UPDATE, DELETE` with the explicit cross-tenant policy `relay_all` on this table only. No access to business tables.
-- `worklane_readonly`: none.
+- `trueteams_app`: `SELECT, INSERT` only, under tenant RLS — the business transaction can append, never edit or delete events.
+- `trueteams_worker`: `SELECT, UPDATE, DELETE` with the explicit cross-tenant policy `relay_all` on this table only. No access to business tables.
+- `trueteams_readonly`: none.
 
 ## Producer contract (NestJS)
 
@@ -51,7 +51,7 @@ await tx.outboxEvent.create({
 
 Rules: payload is a versioned, explicit contract (no PII beyond what consumers need; no secrets); breaking payload changes bump `event_version`; one helper (`OutboxService.add(tx, event)`) is the only producer API so nobody forgets `headers`.
 
-## Relay contract (worker process, `worklane_worker`)
+## Relay contract (worker process, `trueteams_worker`)
 
 Claim a batch with a lease (verified working):
 

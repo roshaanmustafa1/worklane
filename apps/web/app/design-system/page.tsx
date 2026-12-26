@@ -8,7 +8,7 @@ import { FormExamples } from "@/components/design-system/form-examples"
 import { LoadingExample } from "@/components/design-system/loading-example"
 import { Typography } from "@/components/design-system/typography"
 
-export const metadata = { title: "Design system | Worklane" }
+export const metadata = { title: "Design system | TrueTeams" }
 
 export default function Page() {
   return (
@@ -19,7 +19,7 @@ export default function Page() {
             <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
               <Layers className="size-5" aria-hidden />
             </span>
-            Worklane
+            TrueTeams
           </div>
           <div className="flex items-center gap-3">
             <Link href="/" className="text-sm text-primary hover:underline">
@@ -35,7 +35,7 @@ export default function Page() {
             Design system
           </h1>
           <p className="text-sm leading-6 text-muted-foreground sm:text-base">
-            Explore Worklane’s colors, typography and interactive components.
+            Explore TrueTeams’s colors, typography and interactive components.
           </p>
         </div>
         <div className="grid gap-5 lg:grid-cols-2">

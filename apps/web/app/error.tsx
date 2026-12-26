@@ -3,8 +3,10 @@
 import { Button } from "@/components/ui/button"
 import { connected } from "@/features/api/client"
 import { demoProvider } from "@/features/dashboard/data/demo-provider"
+import { useTranslation } from "react-i18next"
 
 export default function ErrorPage({ retry }: { retry: () => void }) {
+  const { t } = useTranslation()
   async function reset() {
     // Only the workspace on screen is reset; the others keep their data.
     const requested = new URLSearchParams(location.search).get("workspace")
@@ -15,15 +17,15 @@ export default function ErrorPage({ retry }: { retry: () => void }) {
   }
   return (
     <main className="space-y-4 p-10">
-      <h1 className="text-xl font-semibold">Something went wrong</h1>
+      <h1 className="text-xl font-semibold">{t("Something went wrong")}</h1>
       <p role="alert" className="text-sm text-muted-foreground">
-        This page could not be displayed. Try again.
+        {t("This page could not be displayed. Try again.")}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => retry()}>Try again</Button>
+        <Button onClick={() => retry()}>{t("Try again")}</Button>
         {!connected && (
           <Button variant="outline" onClick={reset}>
-            Reset demo data
+            {t("Reset demo data")}
           </Button>
         )}
       </div>

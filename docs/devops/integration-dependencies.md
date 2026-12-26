@@ -4,7 +4,7 @@ Repository state at integration review (2026-12-17): one base commit, `master` a
 
 ## Concurrent work
 
-The integrated workspace has `apps/web`, a NestJS health-only API at `apps/api`, shared packages, and PostgreSQL reference infrastructure. The requirements use the SQL's `tenant_id`, `app.tenant_id` setting and `worklane_*` roles. Database integration is not connected to the API yet.
+The integrated workspace has `apps/web`, a NestJS health-only API at `apps/api`, shared packages, and PostgreSQL reference infrastructure. The requirements use the SQL's `tenant_id`, `app.tenant_id` setting and `trueteams_*` roles. Database integration is not connected to the API yet.
 
 Found by reading those files (not executed):
 
@@ -18,7 +18,7 @@ Found by reading those files (not executed):
 | Repository / monorepo | Node version file, `.dockerignore`, remote/default branch decision, and GitHub protections                  |
 | Web                   | Typed mock/API provider seam, CSP and headers, test scripts, health route                                   |
 | API                   | Business modules, guards, validation, logging, rate limits, test scripts                                    |
-| Database              | Prisma schema meeting `TI-*`, the `worklane_*` roles, RLS migrations, `db:migrate:deploy`, `db:drift:check` |
+| Database              | Prisma schema meeting `TI-*`, the `trueteams_*` roles, RLS migrations, `db:migrate:deploy`, `db:drift:check` |
 | Authentication        | Provider or library decision, session design, role approval                                                 |
 | Platform              | Dockerfiles, hosting, secret manager, backup configuration                                                  |
 | Product / legal       | Approve roles, SLOs, RPO/RTO, retention, licence policy                                                     |

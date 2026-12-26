@@ -40,11 +40,11 @@ Alternatives considered:
 
 There is no `BYPASSRLS` role in the runtime. Needs are met narrowly:
 
-- **Outbox relay / retention** (`worklane_worker`): explicit policy `relay_all` on `outbox_events` only; no access to business tables or audit.
+- **Outbox relay / retention** (`trueteams_worker`): explicit policy `relay_all` on `outbox_events` only; no access to business tables or audit.
 - **System jobs that touch many tenants** (billing, digests): enumerate tenant ids from a function/table the job is allowed to read, then run **one transaction per tenant** with the context set. No job runs "across" tenants in a single statement.
 - **Support/admin tooling:** impersonation = set the tenant context to the target tenant and record an `audit_log` entry with `actor_type = 'support'`. A separate approved design is required before any role that can read multiple tenants at once.
-- **Migrations:** run as `worklane_owner` through a direct connection; subject to `FORCE RLS` too, so data-fixing migrations must set the tenant context or use an explicit, reviewed policy change.
-- **Analytics/BI:** read replica + `worklane_readonly` with per-tenant context, or an ETL that exports through the outbox. No ad-hoc access to the primary.
+- **Migrations:** run as `trueteams_owner` through a direct connection; subject to `FORCE RLS` too, so data-fixing migrations must set the tenant context or use an explicit, reviewed policy change.
+- **Analytics/BI:** read replica + `trueteams_readonly` with per-tenant context, or an ETL that exports through the outbox. No ad-hoc access to the primary.
 
 ## Global tables register
 

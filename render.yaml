@@ -10,7 +10,7 @@ services:
     # The email queue and rate limits live in memory, so run exactly one.
     numInstances: 1
     autoDeploy: false
-    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm exec turbo run build --filter=@worklane/api
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm exec turbo run build --filter=@trueteams/api
     startCommand: node apps/api/dist/main.js
     healthCheckPath: /health
     envVars:

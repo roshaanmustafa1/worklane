@@ -1,3 +1,5 @@
+import { translate } from "@/lib/i18n"
+import { currentLocale } from "@/lib/i18n"
 import type { ModuleChange, ModuleData } from "./modules"
 
 export type Member = {
@@ -20,9 +22,13 @@ export type Project = ProjectFields & {
   archived: boolean
   /** Its own board columns, after the default ones. */
   lists?: string[]
+  /** Who made each list: its name to a member id. */
+  listOwners?: Record<string, string>
 }
 export type ProjectChange =
   | { type: "add-list"; id: string; name: string }
+  | { type: "rename-list"; id: string; name: string; newName: string }
+  | { type: "delete-list"; id: string; name: string }
   | { type: "create-project"; fields: ProjectFields }
   | { type: "edit-project"; id: string; fields: ProjectFields }
   | { type: "archive-project"; id: string; archived: boolean }
@@ -39,6 +45,10 @@ export function stagesOf(...projects: (Project | undefined)[]): Stage[] {
     ]),
   ]
 }
+/** A project's own list is changed by whoever made it, or the owner. */
+export function canChangeList(viewer: Member, project: Project, name: string) {
+  return viewer.role === "Owner" || project.listOwners?.[name] === viewer.id
+}
 export const priorities = ["High", "Medium", "Low"] as const
 export type Priority = (typeof priorities)[number]
 export type TaskFields = {
@@ -46,6 +56,8 @@ export type TaskFields = {
   project: string
   owner: string
   due: string
+  /** No due date was picked, so the form filled one in. */
+  dueDefaulted?: boolean
   stage: Stage
   priority: Priority
   labels: string[]
@@ -142,6 +154,7 @@ export type Change =
   | { type: "bulk"; ids: string[]; fields: BulkFields }
   | CollaborationChange
   | ProjectChange
+  | { type: "delete-task"; id: string }
   | { type: "toggle"; id: string }
   | { type: "create"; fields: TaskFields }
   | { type: "edit"; id: string; fields: TaskFields }
@@ -173,10 +186,10 @@ export function localDay(offset = 0) {
   ].join("-")
 }
 export function dueLabel(day: string) {
-  if (day === localDay()) return "Today"
-  if (day === localDay(1)) return "Tomorrow"
+  if (day === localDay()) return translate("Today")
+  if (day === localDay(1)) return translate("Tomorrow")
   const date = new Date(day + "T12:00:00")
-  return date.toLocaleDateString("en-US", {
+  return date.toLocaleDateString(currentLocale(), {
     month: "short",
     day: "numeric",
     ...(date.getFullYear() !== new Date().getFullYear()

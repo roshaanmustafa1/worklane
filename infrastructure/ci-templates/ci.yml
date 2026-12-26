@@ -65,15 +65,15 @@ jobs:
           # Throwaway credentials for a database that lives only for this job.
           POSTGRES_USER: ci_admin
           POSTGRES_PASSWORD: ci_only_not_a_secret
-          POSTGRES_DB: worklane_test
+          POSTGRES_DB: trueteams_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U ci_admin -d worklane_test"
+          --health-cmd "pg_isready -U ci_admin -d trueteams_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      DIRECT_URL: postgresql://worklane_owner:ci_only_not_a_secret@localhost:5432/worklane_test
-      DATABASE_URL: postgresql://worklane_app:ci_only_not_a_secret@localhost:5432/worklane_test
-      WORKER_DATABASE_URL: postgresql://worklane_worker:ci_only_not_a_secret@localhost:5432/worklane_test
+      DIRECT_URL: postgresql://trueteams_owner:ci_only_not_a_secret@localhost:5432/trueteams_test
+      DATABASE_URL: postgresql://trueteams_app:ci_only_not_a_secret@localhost:5432/trueteams_test
+      WORKER_DATABASE_URL: postgresql://trueteams_worker:ci_only_not_a_secret@localhost:5432/trueteams_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,11 +89,11 @@ jobs:
           PGPASSWORD: ci_only_not_a_secret
         run: |
           set -euo pipefail
-          run_sql() { psql -h localhost -U ci_admin -d worklane_test -v ON_ERROR_STOP=1 "$@"; }
+          run_sql() { psql -h localhost -U ci_admin -d trueteams_test -v ON_ERROR_STOP=1 "$@"; }
           run_sql -v owner_password=ci_only_not_a_secret -v app_password=ci_only_not_a_secret \
             -v worker_password=ci_only_not_a_secret -v readonly_password=ci_only_not_a_secret \
             -f infrastructure/database/sql/00_roles.sql
-          run_sql -v dbname=worklane_test -f infrastructure/database/sql/01_database_setup.sql
+          run_sql -v dbname=trueteams_test -f infrastructure/database/sql/01_database_setup.sql
       - run: pnpm turbo run db:migrate:deploy
       - name: Database conventions (any returned row fails)
         run: |
@@ -131,15 +131,15 @@ jobs:
         env:
           POSTGRES_USER: ci_admin
           POSTGRES_PASSWORD: ci_only_not_a_secret
-          POSTGRES_DB: worklane_test
+          POSTGRES_DB: trueteams_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U ci_admin -d worklane_test"
+          --health-cmd "pg_isready -U ci_admin -d trueteams_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      DIRECT_URL: postgresql://worklane_owner:ci_only_not_a_secret@localhost:5432/worklane_test
-      DATABASE_URL: postgresql://worklane_app:ci_only_not_a_secret@localhost:5432/worklane_test
-      WORKER_DATABASE_URL: postgresql://worklane_worker:ci_only_not_a_secret@localhost:5432/worklane_test
+      DIRECT_URL: postgresql://trueteams_owner:ci_only_not_a_secret@localhost:5432/trueteams_test
+      DATABASE_URL: postgresql://trueteams_app:ci_only_not_a_secret@localhost:5432/trueteams_test
+      WORKER_DATABASE_URL: postgresql://trueteams_worker:ci_only_not_a_secret@localhost:5432/trueteams_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -155,11 +155,11 @@ jobs:
           PGPASSWORD: ci_only_not_a_secret
         run: |
           set -euo pipefail
-          run_sql() { psql -h localhost -U ci_admin -d worklane_test -v ON_ERROR_STOP=1 "$@"; }
+          run_sql() { psql -h localhost -U ci_admin -d trueteams_test -v ON_ERROR_STOP=1 "$@"; }
           run_sql -v owner_password=ci_only_not_a_secret -v app_password=ci_only_not_a_secret \
             -v worker_password=ci_only_not_a_secret -v readonly_password=ci_only_not_a_secret \
             -f infrastructure/database/sql/00_roles.sql
-          run_sql -v dbname=worklane_test -f infrastructure/database/sql/01_database_setup.sql
+          run_sql -v dbname=trueteams_test -f infrastructure/database/sql/01_database_setup.sql
       - run: pnpm turbo run db:migrate:deploy
       # The test:e2e script owns browser installation and starting the apps.
       - run: pnpm turbo run test:e2e --force

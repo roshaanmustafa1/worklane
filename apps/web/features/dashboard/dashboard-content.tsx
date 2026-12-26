@@ -1,5 +1,6 @@
+import { currentLocale } from "@/lib/i18n"
 import { assigneesOf } from "./model"
-import { ArrowLeft, Plus, SlidersHorizontal } from "lucide-react"
+import { Plus, SlidersHorizontal } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { useWorkspace } from "./context"
@@ -14,45 +15,46 @@ import { SettingsView } from "../workspaces/settings-view"
 import { Preferences } from "../workspaces/preferences"
 import { localDay } from "./model"
 import dynamic from "next/dynamic"
-// Shows only if the view is slow to arrive, so quick loads do not flash.
-const loading = () => (
-  <p
-    role="status"
-    className="text-sm text-muted-foreground motion-safe:animate-in motion-safe:delay-300 motion-safe:fill-mode-both motion-safe:fade-in"
-  >
-    Loading view…
-  </p>
-)
+import {
+  CalendarSkeleton,
+  ListSkeleton,
+  ReportsSkeleton,
+  TeamSkeleton,
+  TimeSkeleton,
+  TimelineSkeleton,
+} from "./skeletons"
+import { tabViews, TaskTabs } from "./task-tabs"
+import { useTranslation } from "react-i18next"
 const CalendarView = dynamic(
   () => import("../views/calendar-view").then((m) => m.CalendarView),
-  { loading }
+  { loading: () => <CalendarSkeleton /> }
 )
 const TimelineView = dynamic(
   () => import("../views/timeline-view").then((m) => m.TimelineView),
-  { loading }
+  { loading: () => <TimelineSkeleton /> }
 )
 const TeamView = dynamic(
   () => import("../views/team-view").then((m) => m.TeamView),
-  { loading }
+  { loading: () => <TeamSkeleton /> }
 )
 const NotificationsView = dynamic(
   () => import("../views/notifications-view").then((m) => m.NotificationsView),
-  { loading }
+  { loading: () => <ListSkeleton label="notifications" /> }
 )
 const DocumentsView = dynamic(
   () => import("../views/documents-view").then((m) => m.DocumentsView),
-  { loading }
+  { loading: () => <ListSkeleton label="documents" /> }
 )
 const TimeView = dynamic(
   () => import("../views/time-view").then((m) => m.TimeView),
-  { loading }
+  { loading: () => <TimeSkeleton /> }
 )
 const ReportsView = dynamic(
   () => import("../views/reports-view").then((m) => m.ReportsView),
-  { loading }
+  { loading: () => <ReportsSkeleton /> }
 )
 const QaView = dynamic(() => import("../views/qa-view").then((m) => m.QaView), {
-  loading,
+  loading: () => <ListSkeleton label="QA" />,
 })
 const taskViews = [
   "Projects",
@@ -65,14 +67,12 @@ const taskViews = [
   "QA",
 ]
 
-// Opened from the tabs above the tasks, so they need a way back.
-const taskTabs = ["Documents", "Time", "Calendar", "Deadlines"]
-
 // Each child fades in, including views that load after the page has changed.
 const enter =
   "space-y-5 motion-safe:*:animate-in motion-safe:*:fade-in motion-safe:*:slide-in-from-bottom-1 motion-safe:*:duration-400 motion-safe:*:ease-out"
 
 export function DashboardContent() {
+  const { t: tr } = useTranslation()
   const { view, data, open, navigate } = useWorkspace()
   // The board or project the user was on last, as a project id or view name.
   const [lastTasks, setLastTasks] = useState("Kanban board")
@@ -101,12 +101,26 @@ export function DashboardContent() {
         <TaskWorkspace />
       </div>
     )
+  // Shown under the same tabs as the board, so the page does not change.
+  if (tabViews.includes(view))
+    return (
+      <div className="space-y-5">
+        <TaskTabs onTasks={backToTasks} />
+        <div key={view} className={enter}>
+          {view === "Documents" && <DocumentsView />}
+          {view === "Time" && <TimeView />}
+          {view === "Calendar" && <CalendarView />}
+          {view === "Deadlines" && <Deadlines />}
+        </div>
+      </div>
+    )
   const mine = data.tasks.filter((t) => assigneesOf(t).includes(data.viewer.id))
   const due = mine.filter((t) => !t.done && t.due === localDay()).length
   const now = new Date()
   const hour = now.getHours()
-  const greeting =
+  const greeting = tr(
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
+  )
   const overview = view === "Overview"
   const hidden = data.hidden
   const active = data.projects.filter((p) => !p.archived)
@@ -119,39 +133,35 @@ export function DashboardContent() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1.5">
           <p className="text-sm text-muted-foreground">
-            {now.toLocaleDateString("en-US", {
+            {now.toLocaleDateString(currentLocale(), {
               weekday: "long",
               day: "numeric",
               month: "long",
             })}
           </p>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            {overview ? greeting + ", " + data.viewer.name.split(" ")[0] : view}
+            {overview
+              ? greeting + ", " + data.viewer.name.split(" ")[0]
+              : tr(view)}
           </h1>
           {overview && (
             <p className="text-sm text-muted-foreground">
-              You have {due} {due === 1 ? "task" : "tasks"} due today across{" "}
-              {active.length} {active.length === 1 ? "project" : "projects"}.
+              {tr("dueToday", { count: due })}{" "}
+              {tr("projectCount", { count: active.length })}.
             </p>
           )}
         </div>
         <div className="flex gap-2">
-          {taskTabs.includes(view) && (
-            <Button onClick={backToTasks}>
-              <ArrowLeft />
-              Back To Main Board
-            </Button>
-          )}
           {overview && (
             <Button variant="outline" onClick={() => open("customize")}>
               <SlidersHorizontal />
-              Customize
+              {tr("Customize")}
             </Button>
           )}
           {!taskViews.includes(view) && (
             <Button disabled={!active.length} onClick={() => open("add")}>
               <Plus />
-              Add task
+              {tr("Add task")}
             </Button>
           )}
         </div>
@@ -162,8 +172,8 @@ export function DashboardContent() {
           <div
             className={
               left && right
-                ? "grid gap-5 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3"
-                : "grid gap-5"
+                ? "stagger grid gap-5 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3"
+                : "stagger grid gap-5"
             }
           >
             {left && (
@@ -175,7 +185,7 @@ export function DashboardContent() {
                 }
               >
                 {!hidden.includes("My tasks") && (
-                  <TaskList title="My tasks" tasks={mine} compact />
+                  <TaskList title={tr("My tasks")} tasks={mine} compact />
                 )}
                 {!hidden.includes("Recent activity") && <Activity compact />}
               </div>
@@ -191,22 +201,18 @@ export function DashboardContent() {
           </div>
         </>
       )}
-      {view === "Calendar" && <CalendarView />}
       {view === "Timeline" && <TimelineView />}
       {view === "Projects" && <ProjectsView />}
       {view === "Settings" && (
-        <div className="max-w-5xl divide-y">
+        <div className="stagger max-w-5xl divide-y">
           <Preferences />
           <SettingsView />
         </div>
       )}
       {view === "Team" && <TeamView />}
       {view === "Notifications" && <NotificationsView />}
-      {view === "Documents" && <DocumentsView />}
-      {view === "Time" && <TimeView />}
       {view === "Reports" && <ReportsView />}
       {view === "QA" && <QaView />}
-      {view === "Deadlines" && <Deadlines />}
       {view === "Activity" && <Activity />}
     </div>
   )

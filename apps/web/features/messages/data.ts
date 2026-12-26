@@ -1,5 +1,5 @@
-import type { ChatStatus } from "@worklane/api-contracts"
-import type { MessageRecord } from "@worklane/api-contracts"
+import type { ChatStatus } from "@trueteams/api-contracts"
+import type { MessageRecord } from "@trueteams/api-contracts"
 import { connected, request, requestFile } from "../api/client"
 
 export type Message = {

@@ -5,10 +5,10 @@ Status: **Proposed — pending architecture approval.** Numeric targets are prop
 ## Topology
 
 ```
-NestJS API replicas ──► PgBouncer (transaction mode) ──► PostgreSQL primary   (role worklane_app,    DATABASE_URL)
-NestJS worker       ──► PgBouncer or direct            ──► PostgreSQL primary   (role worklane_worker, WORKER_DATABASE_URL)
-CI/CD migrate job   ───────────────────────────────────► PostgreSQL primary   (role worklane_owner,  DIRECT_URL, never pooled)
-Reporting (later)   ──► read replica                                          (role worklane_readonly)
+NestJS API replicas ──► PgBouncer (transaction mode) ──► PostgreSQL primary   (role trueteams_app,    DATABASE_URL)
+NestJS worker       ──► PgBouncer or direct            ──► PostgreSQL primary   (role trueteams_worker, WORKER_DATABASE_URL)
+CI/CD migrate job   ───────────────────────────────────► PostgreSQL primary   (role trueteams_owner,  DIRECT_URL, never pooled)
+Reporting (later)   ──► read replica                                          (role trueteams_readonly)
 ```
 
 Managed PostgreSQL is recommended (automated PITR, patching, failover). Provider/hosting is **not yet decided** (open issue); the design is provider-neutral. If the provider offers a built-in pooler in transaction mode, use it instead of running PgBouncer (`infrastructure/database/pgbouncer/pgbouncer.ini` is the reference settings).
@@ -45,8 +45,8 @@ Disaster recovery: cross-region replica or cross-region backup copy; DR test ann
 
 ## Local restore drill, 2026-12-19
 
-Run inside the local Docker PostgreSQL 17 container. `backup-logical.sh` as superuser, then `restore-verify.sh` into `worklane_restore_drill`: conventions clean, row counts equal for every `public` table, table owners, row-level security and effective grants equal, restore time 3 s on a very small database.
+Run inside the local Docker PostgreSQL 17 container. `backup-logical.sh` as superuser, then `restore-verify.sh` into `trueteams_restore_drill`: conventions clean, row counts equal for every `public` table, table owners, row-level security and effective grants equal, restore time 3 s on a very small database.
 
-- `worklane_owner` cannot take the dump: tables force row-level security and `pg_dump` stops at the first tenant table. The backup role needs `BYPASSRLS` or superuser; keep it separate from application roles.
+- `trueteams_owner` cannot take the dump: tables force row-level security and `pg_dump` stops at the first tenant table. The backup role needs `BYPASSRLS` or superuser; keep it separate from application roles.
 - A dump holds no roles or database-level grants: run `sql/00_roles.sql` before a restore and `sql/01_database_setup.sql` before serving traffic.
 - Not covered: PITR, encryption, off-host copy, production-sized recovery time. The RPO/RTO targets above remain unproven.

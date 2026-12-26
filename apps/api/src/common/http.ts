@@ -8,12 +8,12 @@ import {
   type PipeTransform,
 } from "@nestjs/common"
 import { BadRequestException } from "@nestjs/common"
-import type { ApiError } from "@worklane/api-contracts"
+import type { ApiError } from "@trueteams/api-contracts"
 import type { ZodType } from "zod"
 import { log } from "./log.js"
 
 /** Set by us from the socket, so a client cannot choose its rate-limit bucket. */
-export const CLIENT_IP_HEADER = "x-worklane-client-ip"
+export const CLIENT_IP_HEADER = "x-trueteams-client-ip"
 
 export type ApiRequest = IncomingMessage & {
   requestId?: string

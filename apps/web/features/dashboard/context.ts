@@ -18,7 +18,6 @@ export function isWide(view: View) {
 export type Panel =
   | "search"
   | "notifications"
-  | "profile"
   | "add"
   | "customize"
   | { id: string; edit?: boolean | undefined }

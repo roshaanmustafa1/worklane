@@ -6,6 +6,7 @@ import { useWorkspace } from "../dashboard/context"
 import { localDay, priorities, stagesOf } from "../dashboard/model"
 import { formatMinutes } from "../dashboard/modules"
 import { Card, Empty } from "../dashboard/shared"
+import { useTranslation } from "react-i18next"
 
 type Row = { label: string; value: number; text?: string }
 
@@ -19,11 +20,12 @@ function Bars({
   rows: Row[]
   max?: number
 }) {
+  const { t: tr } = useTranslation()
   const top = max ?? Math.max(...rows.map((r) => r.value), 0)
   return (
-    <Card title={title}>
+    <Card title={tr(title)}>
       {rows.length && top > 0 ? (
-        <ul>
+        <ul className="stagger">
           {rows.map((row) => (
             <li key={row.label} className="space-y-1 border-t py-2 text-sm">
               <div className="flex justify-between gap-3">
@@ -42,13 +44,14 @@ function Bars({
           ))}
         </ul>
       ) : (
-        <Empty>Nothing to report for these filters.</Empty>
+        <Empty>{tr("Nothing to report for these filters.")}</Empty>
       )}
     </Card>
   )
 }
 
 export function ReportsView() {
+  const { t: tr } = useTranslation()
   const { data } = useWorkspace()
   const [project, setProject] = useState("")
   const [owner, setOwner] = useState("")
@@ -64,20 +67,23 @@ export function ReportsView() {
       .filter((e) => ids.has(e.task))
       .reduce((n, e) => n + e.minutes, 0)
   const tiles = [
-    ["Tasks", tasks.length],
-    ["Completed", tasks.length - open.length],
-    ["Overdue", open.filter((t) => t.due < localDay()).length],
-    ["Time logged", formatMinutes(minutes(new Set(tasks.map((t) => t.id))))],
+    [tr("Tasks"), tasks.length],
+    [tr("Completed"), tasks.length - open.length],
+    [tr("Overdue"), open.filter((t) => t.due < localDay()).length],
+    [
+      tr("Time logged"),
+      formatMinutes(minutes(new Set(tasks.map((t) => t.id)))),
+    ],
   ]
   return (
     <>
       <div className="flex flex-wrap gap-2">
         <Select
-          aria-label="Project"
+          aria-label={tr("Project")}
           value={project}
           onChange={(e) => setProject(e.target.value)}
         >
-          <option value="">All projects</option>
+          <option value="">{tr("All projects")}</option>
           {data.projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -85,11 +91,11 @@ export function ReportsView() {
           ))}
         </Select>
         <Select
-          aria-label="Assignee"
+          aria-label={tr("Assignee")}
           value={owner}
           onChange={(e) => setOwner(e.target.value)}
         >
-          <option value="">All assignees</option>
+          <option value="">{tr("All assignees")}</option>
           {data.members.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}
@@ -104,7 +110,7 @@ export function ReportsView() {
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Bars
-          title="Project progress"
+          title={tr("Project progress")}
           max={100}
           rows={projects.flatMap((p) => {
             const list = tasks.filter((t) => t.project === p.id)
@@ -115,34 +121,38 @@ export function ReportsView() {
               {
                 label: p.name,
                 value: percent,
-                text: done + " of " + list.length + " · " + percent + "%",
+                text:
+                  tr("{{done}} of {{total}}", { done, total: list.length }) +
+                  " · " +
+                  percent +
+                  "%",
               },
             ]
           })}
         />
         <Bars
-          title="Tasks by status"
+          title={tr("Tasks by status")}
           rows={stagesOf(...data.projects).map((s) => ({
-            label: s,
+            label: tr(s),
             value: tasks.filter((t) => t.stage === s).length,
           }))}
         />
         <Bars
-          title="Open tasks by priority"
+          title={tr("Open tasks by priority")}
           rows={priorities.map((p) => ({
-            label: p,
+            label: tr(p),
             value: open.filter((t) => t.priority === p).length,
           }))}
         />
         <Bars
-          title="Open workload"
+          title={tr("Open workload")}
           rows={data.members.map((m) => ({
             label: m.name,
             value: open.filter((t) => assigneesOf(t).includes(m.id)).length,
           }))}
         />
         <Bars
-          title="Time by project"
+          title={tr("Time by project")}
           rows={projects.flatMap((p) => {
             const ids = tasks.filter((t) => t.project === p.id).map((t) => t.id)
             const value = minutes(new Set(ids))

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { Task } from "../dashboard/model"
 import { useTaskAction } from "../tasks/use-task-action"
+import { useTranslation } from "react-i18next"
 
 /** Edits a task's due date, and its start date when withStart is set. */
 export function ScheduleForm({
@@ -12,6 +13,7 @@ export function ScheduleForm({
   task: Task
   withStart?: boolean
 }) {
+  const { t } = useTranslation()
   const [start, setStart] = useState(task.start)
   const [due, setDue] = useState(task.due)
   const [seen, setSeen] = useState({ start: task.start, due: task.due })
@@ -39,7 +41,7 @@ export function ScheduleForm({
       <div className="flex flex-wrap items-end gap-2">
         {withStart && (
           <label className="grid gap-1 text-xs font-medium">
-            Start date
+            {t("Start date")}
             <Input
               type="date"
               required
@@ -50,7 +52,7 @@ export function ScheduleForm({
           </label>
         )}
         <label className="grid gap-1 text-xs font-medium">
-          Due date
+          {t("Due date")}
           <Input
             type="date"
             required
@@ -65,7 +67,7 @@ export function ScheduleForm({
           aria-disabled={pending || !changed}
           className="aria-disabled:opacity-50"
         >
-          Save dates
+          {t("Save dates")}
         </Button>
       </div>
       {error && (

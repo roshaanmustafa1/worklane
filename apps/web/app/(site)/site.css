@@ -1,0 +1,873 @@
+/* The public website. Light by default, dark when the visitor chooses it. */
+.site {
+  --bg: #f6f8ff;
+  --ink: #0c1226;
+  --muted: #55607a;
+  --panel: #ffffff;
+  --soft: #f3f5fd;
+  --line: #e0e5f4;
+  --accent: #3457e8;
+  --brand: #3457e8;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-x: clip;
+}
+.dark .site {
+  --bg: #030818;
+  --ink: #eef3ff;
+  --muted: #9fadcc;
+  --panel: #0a1430;
+  --soft: #101c3d;
+  --line: rgb(255 255 255 / 0.1);
+  --accent: #8cc4ff;
+  --brand: #7fb0ff;
+}
+.site :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.display {
+  font-family: var(--font-display), var(--font-geist-sans), sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.muted-d {
+  color: var(--muted);
+}
+
+/* Buttons lift on hover, a band of light crosses them and they give on press. */
+.btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  min-height: 2.75rem;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 1.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    translate 0.25s,
+    scale 0.15s,
+    box-shadow 0.25s,
+    background-color 0.25s;
+}
+.btn::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(120 170 255 / 0.45),
+    transparent
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
+}
+.btn:hover::after {
+  left: 130%;
+  transition: left 0.6s ease-out;
+}
+.btn:hover {
+  translate: 0 -2px;
+}
+.btn:active {
+  translate: 0;
+  scale: 0.96;
+}
+.btn svg {
+  transition: rotate 0.35s;
+}
+.btn:hover svg {
+  rotate: 20deg;
+}
+.btn-light {
+  background: linear-gradient(110deg, var(--ink) 40%, var(--brand), var(--ink))
+    0 0 / 250% 100%;
+  color: var(--bg);
+  transition:
+    translate 0.25s,
+    scale 0.15s,
+    box-shadow 0.25s,
+    background-position 0.6s;
+}
+.btn-light:hover {
+  background-position: 55% 0;
+  box-shadow: 0 10px 34px -6px rgb(61 123 255 / 0.65);
+}
+.btn-glass {
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.btn-glass:hover {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+
+/* The header spans the page, then gathers into a floating bar on scroll. */
+.site-header {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 30;
+  height: 4.25rem;
+  padding-inline: 0.75rem;
+  animation: drop 0.6s ease-out both;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    translate: 0 -1rem;
+  }
+}
+.bar {
+  position: relative;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 2rem;
+  padding: 0.6rem 0.6rem 0.6rem 0.85rem;
+  transition:
+    max-width 0.4s ease,
+    background-color 0.3s,
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+.site-header[data-scrolled] .bar {
+  max-width: 76rem;
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  box-shadow: 0 14px 40px -18px rgb(20 50 140 / 0.45);
+  backdrop-filter: blur(18px);
+}
+/* Solid while the menu is open, so its links read over the page. */
+.site-header[data-open] .bar {
+  background: var(--panel);
+}
+@media (min-width: 64rem) {
+  .site-header[data-open] .bar {
+    background: color-mix(in srgb, var(--panel) 80%, transparent);
+  }
+}
+.nav-pill {
+  display: flex;
+  gap: 0.15rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 65%, transparent);
+  padding: 0.25rem;
+}
+/* Inside the floating bar the links need no frame of their own. */
+.site-header[data-scrolled] .nav-pill {
+  border-color: transparent;
+  background: transparent;
+}
+.nav-link {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+  transition:
+    color 0.25s,
+    background-color 0.25s;
+}
+.nav-link:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.nav-link[aria-current] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.menu-panel {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  max-height: calc(100svh - 7rem);
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  padding: 0.75rem 0.1rem 0.25rem 0;
+}
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  border: 1px solid transparent;
+  border-radius: 1.1rem;
+  padding: 0.6rem 0.75rem 0.6rem 0.6rem;
+  color: var(--ink);
+  animation: drop 0.3s ease-out both;
+}
+.menu-row:hover,
+.menu-row:active,
+.menu-row[aria-current] {
+  border-color: var(--line);
+  background: var(--soft);
+}
+.menu-icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.85rem;
+  background: var(--soft);
+  color: var(--accent);
+}
+.menu-row[aria-current] .menu-icon {
+  background: linear-gradient(135deg, #3d7bff, #1f5fe0);
+  color: #fff;
+}
+@media (min-width: 64rem) {
+  .menu-panel {
+    display: none;
+  }
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+}
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  mask-image: linear-gradient(#000 60%, transparent);
+}
+
+/* The hero: two shafts of light, a rings of light and a headline that turns. */
+.hero-title {
+  max-width: 72rem;
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
+  font-weight: 600;
+}
+.reel {
+  display: block;
+  height: 1.2em;
+  overflow: hidden;
+}
+.reel-strip {
+  display: block;
+  animation: reel 14s cubic-bezier(0.7, 0, 0.2, 1) infinite;
+}
+.reel-word {
+  display: block;
+  height: 1.2em;
+  line-height: 1.15;
+  white-space: nowrap;
+  background: linear-gradient(95deg, #3d7bff, #1f5fe0 50%, #22b8e6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Six words in the strip, so each step is a sixth of it. */
+@keyframes reel {
+  0%,
+  16% {
+    translate: 0;
+  }
+  20%,
+  36% {
+    translate: 0 -16.6667%;
+  }
+  40%,
+  56% {
+    translate: 0 -33.3333%;
+  }
+  60%,
+  76% {
+    translate: 0 -50%;
+  }
+  80%,
+  96% {
+    translate: 0 -66.6667%;
+  }
+  100% {
+    translate: 0 -83.3333%;
+  }
+}
+.beams {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Rings spreading out from the headline, like a signal reaching a team. */
+.rings {
+  position: absolute;
+  top: 20rem;
+  left: 50%;
+}
+.rings > span {
+  position: absolute;
+  width: 90rem;
+  height: 90rem;
+  margin: -45rem 0 0 -45rem;
+  border: 1px solid color-mix(in srgb, var(--brand) 55%, transparent);
+  border-radius: 50%;
+  box-shadow:
+    0 0 40px rgb(61 123 255 / 0.18),
+    inset 0 0 40px rgb(61 123 255 / 0.18);
+  opacity: 0;
+  animation: ripple 12s linear infinite;
+}
+@keyframes ripple {
+  from {
+    opacity: 0;
+    scale: 0.15;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    scale: 1;
+  }
+}
+.beam {
+  position: absolute;
+  top: -16rem;
+  width: clamp(6rem, 13vw, 15rem);
+  height: 62rem;
+  border-radius: 50%;
+  background: linear-gradient(#bfe0ff, #3d7bff 40%, transparent 85%);
+  filter: blur(48px);
+  opacity: 0.55;
+  animation: sway 9s ease-in-out infinite alternate;
+}
+.dark .beam {
+  background: linear-gradient(#eef7ff, #3d7bff 45%, transparent 85%);
+  opacity: 0.75;
+}
+.beam-left {
+  left: 2%;
+  rotate: -34deg;
+}
+.beam-right {
+  right: 2%;
+  rotate: 34deg;
+  animation-delay: -4.5s;
+}
+@keyframes sway {
+  from {
+    translate: -2rem 0;
+    scale: 0.9 1;
+  }
+  to {
+    translate: 2rem 0;
+    scale: 1.15 1;
+  }
+}
+
+/* The dashboard leans back, then stands up as it is scrolled into view. */
+@supports (animation-timeline: view()) {
+  .tilt {
+    animation: stand linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 45%;
+  }
+}
+@keyframes stand {
+  from {
+    transform: perspective(2000px) rotateX(22deg) scale(0.93);
+  }
+  to {
+    transform: none;
+  }
+}
+.tilt {
+  transform-origin: 50% 0;
+}
+
+/* Cards that drift over the dashboard's edges. */
+.note {
+  position: absolute;
+  z-index: 2;
+  display: none;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  padding: 0.7rem 1rem 0.7rem 0.7rem;
+  box-shadow: 0 20px 45px -18px rgb(20 50 140 / 0.55);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+  animation: bob 6s ease-in-out infinite alternate;
+}
+@media (min-width: 64rem) {
+  .note {
+    display: flex;
+  }
+}
+.note-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 0.7rem;
+  color: #fff;
+}
+.note-a {
+  top: 1rem;
+  left: 0.75rem;
+}
+.note-b {
+  top: 2rem;
+  right: 0.75rem;
+  animation-delay: -2s;
+}
+.note-c {
+  bottom: 18%;
+  left: 0.5rem;
+  animation-delay: -3s;
+}
+.note-d {
+  right: 0.5rem;
+  bottom: 30%;
+  animation-delay: -5s;
+}
+@keyframes bob {
+  from {
+    translate: 0 -0.5rem;
+  }
+  to {
+    translate: 0 0.9rem;
+  }
+}
+
+/* Three steps on one line, which draws itself as it comes into view. */
+.steps {
+  position: relative;
+  display: grid;
+  gap: 2rem;
+}
+.step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+.step-number {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #3d7bff, #1f5fe0);
+  color: #fff;
+  font-size: 1.5rem;
+  box-shadow:
+    0 0 0 8px var(--bg),
+    0 0 34px rgb(61 123 255 / 0.6);
+}
+/* The drawings share a height, so the three titles line up. */
+.step-screen {
+  min-height: 13rem;
+  align-content: center;
+}
+@media (min-width: 48rem) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  .steps::before {
+    content: "";
+    position: absolute;
+    top: 1.7rem;
+    right: 16%;
+    left: 16%;
+    height: 2px;
+    background: linear-gradient(90deg, #3d7bff, #1f5fe0, #14b88a);
+    transform-origin: left;
+  }
+  @supports (animation-timeline: view()) {
+    .steps::before {
+      animation: draw linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+  }
+}
+@keyframes draw {
+  from {
+    scale: 0 1;
+  }
+}
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--accent);
+  animation: blink 1s steps(2, start) infinite;
+}
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+.tick {
+  background: #14b88a;
+  color: #fff;
+  animation: tick 4s ease-in-out infinite;
+}
+.fill {
+  animation: fill 4s ease-in-out infinite;
+}
+@keyframes tick {
+  0%,
+  35% {
+    background: var(--line);
+    color: transparent;
+  }
+}
+@keyframes fill {
+  0%,
+  35% {
+    width: 66%;
+  }
+  55%,
+  100% {
+    width: 100%;
+  }
+}
+
+/* The foot of every page: links, then the name written large. */
+.site-footer {
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  border-radius: 2.5rem 2.5rem 0 0;
+  background:
+    radial-gradient(
+      50rem 20rem at 50% 100%,
+      rgb(61 123 255 / 0.2),
+      transparent 70%
+    ),
+    var(--panel);
+  padding: 4rem clamp(1rem, 4vw, 3rem) 2rem;
+}
+.foot-link {
+  display: inline-block;
+  font-size: 0.875rem;
+  color: var(--muted);
+  transition:
+    color 0.2s,
+    translate 0.2s;
+}
+.foot-link:hover {
+  translate: 0.25rem 0;
+  color: var(--accent);
+}
+.wordmark {
+  margin: 2.5rem 0 0.5rem;
+  font-size: 19vw;
+  font-weight: 700;
+  line-height: 0.95;
+  text-align: center;
+  white-space: nowrap;
+  user-select: none;
+  background: linear-gradient(
+    color-mix(in srgb, var(--brand) 55%, transparent),
+    transparent 95%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Questions that open one at a time. */
+.faq {
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--panel);
+  transition:
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+.faq:hover {
+  border-color: var(--accent);
+}
+.faq[open] {
+  border-color: var(--accent);
+  box-shadow: 0 18px 45px -24px rgb(61 123 255 / 0.7);
+}
+.faq > summary {
+  display: flex;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  gap: 1rem;
+  border-radius: inherit;
+  padding: 1rem 1.25rem;
+  font-weight: 600;
+}
+.faq > summary::-webkit-details-marker {
+  display: none;
+}
+.faq-icon,
+.faq-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  transition:
+    background 0.3s,
+    color 0.3s,
+    rotate 0.3s;
+}
+.faq-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--soft);
+  color: var(--accent);
+}
+.faq-toggle {
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--line);
+}
+.faq[open] .faq-icon {
+  background: linear-gradient(135deg, #3d7bff, #1f5fe0);
+  color: #fff;
+}
+.faq[open] .faq-toggle {
+  background: var(--ink);
+  color: var(--bg);
+  rotate: 45deg;
+}
+
+/* Pricing: a billing switch, a team size slider and three cards. */
+.billing {
+  display: inline-flex;
+  gap: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  padding: 0.3rem;
+}
+.billing button {
+  display: inline-flex;
+  min-height: 2.5rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0 1.1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+}
+.billing button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.save {
+  border-radius: 999px;
+  background: #14b88a;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.7rem;
+  color: #04201a;
+}
+.team-range {
+  width: 100%;
+  cursor: pointer;
+  accent-color: var(--brand);
+}
+.plan {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 1.85rem;
+  transition:
+    translate 0.3s,
+    box-shadow 0.3s;
+}
+.plan:hover {
+  translate: 0 -0.4rem;
+  box-shadow: 0 30px 55px -30px rgb(61 123 255 / 0.75);
+}
+.plan-featured {
+  border: 2px solid transparent;
+  background: linear-gradient(135deg, #3d7bff, #1f5fe0, #22b8e6) border-box;
+  box-shadow: 0 0 55px rgb(61 123 255 / 0.35);
+}
+.plan-badge {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 2;
+  translate: -50% -50%;
+  border-radius: 999px;
+  background: linear-gradient(95deg, #3d7bff, #1f5fe0);
+  padding: 0.3rem 0.9rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* The frame around the live dashboard. */
+.glow {
+  box-shadow: 0 40px 90px -30px rgb(30 70 180 / 0.45);
+}
+.screen-tab {
+  min-height: 2.5rem;
+  flex: none;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  padding: 0 1.1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition:
+    translate 0.2s,
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+}
+.screen-tab:hover {
+  translate: 0 -2px;
+  border-color: var(--accent);
+}
+.screen-tab[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.blur-word {
+  display: inline-block;
+  animation: focus-in 0.7s ease-out both;
+}
+@keyframes focus-in {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    translate: 0 -0.3em;
+  }
+}
+.shiny {
+  background-image: linear-gradient(
+    110deg,
+    transparent 35%,
+    rgb(110 160 255 / 0.35) 50%,
+    transparent 65%
+  );
+  background-size: 250% 100%;
+  animation: shine 4s linear infinite;
+}
+@keyframes shine {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
+}
+.marquee > ul {
+  display: flex;
+  width: max-content;
+  animation: slide 40s linear infinite;
+}
+@keyframes slide {
+  to {
+    translate: -50%;
+  }
+}
+/* Twice the roles still fill a very wide screen. */
+.marquee li span {
+  min-width: 13rem;
+  text-align: center;
+}
+.chip {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  padding: 0.75rem 1.4rem;
+  white-space: nowrap;
+}
+
+/* React Bits' Spotlight Card, in the site's shapes. */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  border-radius: 1.75rem;
+  padding: 1.5rem;
+}
+.glass {
+  border: 1px solid var(--line);
+  border-radius: 1.75rem;
+  background: var(--panel);
+}
+
+/* Sections rise in as they are scrolled to, where the browser can do it. */
+@supports (animation-timeline: view()) {
+  .rise {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 2.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site *,
+  .site *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* Without motion the rings stand still at three sizes. */
+@media (prefers-reduced-motion: reduce) {
+  .rings > span {
+    opacity: 0.35;
+  }
+  .rings > span:nth-child(1) {
+    scale: 0.4;
+  }
+  .rings > span:nth-child(2) {
+    scale: 0.65;
+  }
+  .rings > span:nth-child(3) {
+    scale: 0.9;
+  }
+  .rings > span:nth-child(4) {
+    display: none;
+  }
+}

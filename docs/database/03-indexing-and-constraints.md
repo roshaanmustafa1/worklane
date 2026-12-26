@@ -30,5 +30,5 @@ Status: **Proposed — pending architecture approval.**
 - [ ] `app.enable_tenant_rls(...)` called in the same migration
 - [ ] Composite tenant FKs, each FK indexed, `ON DELETE` chosen deliberately
 - [ ] Unique constraints are tenant-scoped (and soft-delete aware if applicable)
-- [ ] Grants reviewed (default is DML for `worklane_app`, SELECT for `worklane_readonly`)
+- [ ] Grants reviewed (default is DML for `trueteams_app`, SELECT for `trueteams_readonly`)
 - [ ] `scripts/verify-conventions.sql` returns no rows

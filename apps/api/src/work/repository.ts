@@ -6,7 +6,7 @@ import type {
   SubtaskRecord,
   TaskAttachmentRecord,
   TaskRecord,
-} from "@worklane/api-contracts"
+} from "@trueteams/api-contracts"
 
 /**
  * Storage for projects and tasks. Every method is scoped by workspace, so one
@@ -15,6 +15,8 @@ import type {
 export interface WorkRepository {
   listProjects(workspaceId: string): Promise<ProjectRecord[]>
   saveProject(project: ProjectRecord): Promise<void>
+  /** Saves the project and moves its cards from one column to another. */
+  changeList(project: ProjectRecord, from: string, to: string): Promise<void>
   deleteProject(workspaceId: string, id: string): Promise<void>
   /** In board order. */
   listTasks(workspaceId: string): Promise<TaskRecord[]>
@@ -22,6 +24,11 @@ export interface WorkRepository {
   saveTasks(tasks: TaskRecord[]): Promise<void>
   /** Places an existing task before another, or at the end. */
   placeTask(task: TaskRecord, beforeId?: string): Promise<void>
+  /**
+   * Removes the task with everything kept on it, logged time and timers
+   * included. Issues stay, without their link to it.
+   */
+  deleteTask(workspaceId: string, id: string): Promise<void>
   /** For one task, or for the whole workspace. */
   listComments(workspaceId: string, taskId?: string): Promise<CommentRecord[]>
   addComment(comment: CommentRecord): Promise<void>

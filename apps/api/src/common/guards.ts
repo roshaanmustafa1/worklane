@@ -12,7 +12,7 @@ import {
 } from "@nestjs/common"
 import { Reflector } from "@nestjs/core"
 import { fromNodeHeaders } from "better-auth/node"
-import { workspaceRoles, type WorkspaceRole } from "@worklane/api-contracts"
+import { workspaceRoles, type WorkspaceRole } from "@trueteams/api-contracts"
 import type { Auth } from "../auth/auth.js"
 import type { Config } from "../config.js"
 import type { Scope } from "../work/work.service.js"
@@ -28,7 +28,7 @@ const allowed: Record<Permission, readonly WorkspaceRole[]> = {
   write: ["owner", "admin", "member"],
   manage: ["owner", "admin"],
 }
-const PERMISSION = "worklane:permission"
+const PERMISSION = "trueteams:permission"
 export const Allow = (permission: Permission) =>
   SetMetadata(PERMISSION, permission)
 
@@ -93,6 +93,7 @@ export class WorkspaceGuard implements CanActivate {
       memberIds,
       userId: session.user.id,
       manager: allowed.manage.some((r) => roles.includes(r)),
+      owner: roles.includes("owner"),
     }
     return true
   }

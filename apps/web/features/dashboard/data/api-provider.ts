@@ -1,4 +1,4 @@
-import type { WorkspaceSnapshot } from "@worklane/api-contracts"
+import type { WorkspaceSnapshot } from "@trueteams/api-contracts"
 import { ApiRequestError, request } from "../../api/client"
 import {
   localDay,
@@ -93,6 +93,7 @@ async function load(id: string): Promise<Dashboard> {
       members: p.memberIds,
       // An API from before lists existed sends none.
       lists: p.lists ?? [],
+      listOwners: p.listOwners ?? {},
     })),
     tasks: snapshot.tasks.map((t) => ({
       id: t.id,
@@ -234,6 +235,7 @@ async function send(id: string, change: Change) {
         projectId: f.project,
         assigneeId: f.owner,
         due: f.due,
+        ...(f.dueDefaulted && { dueDefaulted: true }),
         stage: f.stage,
         priority: f.priority,
         labels: f.labels.map((label) => label.trim()).filter(Boolean),
@@ -249,6 +251,8 @@ async function send(id: string, change: Change) {
         await post("/tasks/" + made.id + "/attachments", upload(file))
       return made
     }
+    case "delete-task":
+      return remove("/tasks/" + change.id)
     case "toggle": {
       const done = data.tasks.find((t) => t.id === change.id)?.done
       return task(change.id, { stage: done ? "To do" : "Done" })
@@ -301,6 +305,15 @@ async function send(id: string, change: Change) {
       return remove("/tasks/" + change.id + "/subtasks/" + change.subtask)
     case "add-list":
       return post("/projects/" + change.id + "/lists", { name: change.name })
+    case "rename-list":
+      return patch("/projects/" + change.id + "/lists", {
+        name: change.name,
+        newName: change.newName,
+      })
+    case "delete-list":
+      return post("/projects/" + change.id + "/lists/delete", {
+        name: change.name,
+      })
     case "create-project":
     case "edit-project": {
       const { members, ...fields } = change.fields

@@ -29,7 +29,7 @@ import {
   type MessageQuery,
   type SubtaskInput,
   type SubtaskPatch,
-} from "@worklane/api-contracts"
+} from "@trueteams/api-contracts"
 import { Allow, WorkspaceGuard, WorkspaceScope } from "../common/guards.js"
 import { ZodPipe } from "../common/http.js"
 import { WorkService, type Scope } from "./work.service.js"

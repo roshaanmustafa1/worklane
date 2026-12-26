@@ -5,6 +5,8 @@ import { useTheme } from "next-themes"
 import { useSyncExternalStore } from "react"
 import { Button } from "./ui/button"
 import { Tooltip } from "./ui/tooltip"
+import { useTranslation } from "react-i18next"
+import { changeTheme } from "@/lib/theme-transition"
 
 const modes = [
   { label: "Light", value: "light", icon: Sun },
@@ -14,6 +16,7 @@ const modes = [
 const subscribe = () => () => {}
 
 export function ThemeSwitcher() {
+  const { t } = useTranslation()
   const { theme, setTheme } = useTheme()
   const current = useSyncExternalStore(
     subscribe,
@@ -23,7 +26,7 @@ export function ThemeSwitcher() {
   return (
     <div
       role="group"
-      aria-label="Color theme"
+      aria-label={t("Color theme")}
       className="flex gap-1 rounded-lg border bg-muted p-1"
     >
       {modes.map(({ label, value, icon: Icon }) => (
@@ -31,9 +34,11 @@ export function ThemeSwitcher() {
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={label + " theme"}
+            aria-label={t("{{name}} theme", { name: t(label) })}
             aria-pressed={current === value}
-            onClick={() => setTheme(value)}
+            onClick={(event) =>
+              changeTheme(setTheme, value, event.currentTarget)
+            }
             className="text-muted-foreground aria-pressed:border-border aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-xs"
           >
             <Icon aria-hidden />

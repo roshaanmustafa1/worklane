@@ -12,9 +12,11 @@ import { projectMembers } from "../model"
 import { canManage, roleName } from "../modules"
 import { cn } from "@/lib/utils"
 import { Avatar } from "../shared"
+import { useTranslation } from "react-i18next"
 
 /** Name and progress of the project (or workspace) whose tasks are open. */
 export function ProjectSummary() {
+  const { t: tr } = useTranslation()
   const { data, view } = useWorkspace()
   const project =
     typeof view === "object"
@@ -28,7 +30,8 @@ export function ProjectSummary() {
     : 0
   const name = project?.name ?? data.workspace.name
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-3">
+    // Phones have no room beside the project picker, which names the project.
+    <div className="flex min-w-0 flex-1 items-center gap-3 max-sm:sr-only">
       <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground sm:grid">
         <Building2 className="size-5" aria-hidden />
       </span>
@@ -39,7 +42,7 @@ export function ProjectSummary() {
         <div className="hidden items-center gap-2 text-xs whitespace-nowrap text-muted-foreground sm:flex">
           <div
             role="progressbar"
-            aria-label={name + " progress"}
+            aria-label={tr("{{name}} progress", { name })}
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -50,7 +53,7 @@ export function ProjectSummary() {
               style={{ width: percent + "%" }}
             />
           </div>
-          {percent}% complete
+          {tr("{{percent}}% complete", { percent })}
         </div>
       </div>
     </div>
@@ -69,6 +72,7 @@ export function ProjectMembers({
   selected: string
   onSelect: (id: string) => void
 }) {
+  const { t: tr } = useTranslation()
   const { data, view, save } = useWorkspace()
   const project =
     typeof view === "object"
@@ -89,7 +93,7 @@ export function ProjectMembers({
       <DropdownMenuTrigger
         openOnHover
         delay={100}
-        aria-label={"Team members, " + members.length}
+        aria-label={tr("Team members, {{count}}", { count: members.length })}
         className="hidden shrink-0 cursor-pointer items-center rounded-full focus-visible:outline-ring sm:flex"
       >
         {shown.map((member, index) => {
@@ -122,11 +126,13 @@ export function ProjectMembers({
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuRadioGroup
-          aria-label="Show tasks of"
+          aria-label={tr("Show tasks of")}
           value={selected}
           onValueChange={onSelect}
         >
-          <DropdownMenuRadioItem value="">All members</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="">
+            {tr("All members")}
+          </DropdownMenuRadioItem>
           {members.map((member) => (
             <DropdownMenuRadioItem key={member.id} value={member.id}>
               <span className="flex items-center gap-2.5">
@@ -136,7 +142,7 @@ export function ProjectMembers({
                     {member.name}
                   </span>
                   <span className="block text-xs text-muted-foreground">
-                    {roleName(member.role)}
+                    {tr(roleName(member.role))}
                   </span>
                 </span>
               </span>
@@ -146,7 +152,7 @@ export function ProjectMembers({
         {project && others.length > 0 && (
           <>
             <p className="mt-1 border-t px-3 pt-2 pb-1 text-xs text-muted-foreground">
-              Add to this project
+              {tr("Add to this project")}
             </p>
             {others.map((member) => (
               <DropdownMenuItem

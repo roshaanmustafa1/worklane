@@ -1,5 +1,5 @@
 import { Controller, Get, Inject } from "@nestjs/common"
-import type { HealthResponse } from "@worklane/api-contracts"
+import type { HealthResponse } from "@trueteams/api-contracts"
 import { CONFIG } from "./common/guards.js"
 import type { Config } from "./config.js"
 

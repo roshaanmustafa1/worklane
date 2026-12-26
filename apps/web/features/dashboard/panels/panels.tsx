@@ -4,25 +4,18 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { connected } from "../../api/client"
 import { useWorkspace, type Panel } from "../context"
-import { roleName } from "../modules"
+import { TaskDetailSkeleton } from "../skeletons"
 import { notificationsFor } from "../notifications"
 import { ActivityList } from "../widgets/activity"
 import { AddTask } from "./add-task"
 import { Customize } from "./customize"
-import { Profile } from "./profile"
 import { Search } from "./search"
+import { useTranslation } from "react-i18next"
 
 const TaskDetail = dynamic(
   () => import("../../tasks/task-detail").then((module) => module.TaskDetail),
   {
-    loading: () => (
-      <p
-        role="status"
-        className="text-sm text-muted-foreground motion-safe:animate-in motion-safe:delay-300 motion-safe:fill-mode-both motion-safe:fade-in"
-      >
-        Loading task details…
-      </p>
-    ),
+    loading: () => <TaskDetailSkeleton />,
   }
 )
 
@@ -51,6 +44,7 @@ export function Panels() {
 }
 
 function PanelContent({ panel }: { panel: NonNullable<Panel> }) {
+  const { t } = useTranslation()
   const { data, save, navigate } = useWorkspace()
   const task =
     typeof panel === "object"
@@ -59,10 +53,6 @@ function PanelContent({ panel }: { panel: NonNullable<Panel> }) {
   const editing = typeof panel === "object" && Boolean(panel.edit)
   const headings = {
     search: ["Search workspace", data.workspace.name],
-    profile: [
-      data.viewer.name,
-      roleName(data.viewer.role) + " · " + data.workspace.name,
-    ],
     notifications: ["Notifications", "Updates from your team"],
     customize: [
       "Customize dashboard",
@@ -79,26 +69,28 @@ function PanelContent({ panel }: { panel: NonNullable<Panel> }) {
     typeof panel === "string"
       ? headings[panel]
       : [
-          task ? (editing ? "Edit task" : task.title) : "Task unavailable",
+          task
+            ? editing
+              ? t("Edit task")
+              : task.title
+            : t("Task unavailable"),
           data.projects.find((p) => p.id === task?.project)?.name ??
             "This task may have been removed.",
         ]
   return (
     <DialogContent
-      title={title}
-      description={description}
-      bare={panel === "search" || panel === "profile"}
+      title={t(title)}
+      description={t(description)}
+      bare={panel === "search"}
+      banner={Boolean(task) && !editing}
       className={
-        panel === "profile"
-          ? "max-w-sm"
-          : task
-            ? // Held by its top edge, so late content grows downwards only.
-              "top-[6vh] max-h-[88vh] max-w-5xl translate-y-0"
-            : undefined
+        task
+          ? // As tall as the task needs, centred, up to most of the screen.
+            "max-h-[90vh] max-w-6xl"
+          : undefined
       }
     >
       {panel === "search" && <Search />}
-      {panel === "profile" && <Profile />}
       {panel === "notifications" && (
         <>
           <ActivityList notifications />
@@ -108,14 +100,14 @@ function PanelContent({ panel }: { panel: NonNullable<Panel> }) {
             disabled={notificationsFor(data).every((a) => a.read)}
             onClick={() => save({ type: "read" })}
           >
-            Mark all as read
+            {t("Mark all as read")}
           </Button>
           <Button
             variant="link"
             className="mt-3"
             onClick={() => navigate("Notifications")}
           >
-            View all
+            {t("View all")}
           </Button>
         </>
       )}

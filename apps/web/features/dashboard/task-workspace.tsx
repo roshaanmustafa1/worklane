@@ -6,18 +6,13 @@ import { defaults } from "../kanban/filters"
 // The landing view, so it is not split off: that flashed a loading line.
 import { KanbanBoard } from "../kanban/kanban-board"
 import { ProjectMembers } from "./layout/project-summary"
-
-const tabs = [
-  ["Tasks", "Kanban board"],
-  ["Documents", "Documents"],
-  ["Time", "Time"],
-  ["Calendar", "Calendar"],
-  ["Deadlines", "Deadlines"],
-] as const
+import { TaskTabs } from "./task-tabs"
+import { useTranslation } from "react-i18next"
 
 /** Section tabs plus the board of its tasks. */
 export function TaskWorkspace() {
-  const { data, view, navigate } = useWorkspace()
+  const { t } = useTranslation()
+  const { data, view } = useWorkspace()
   const [filtering, setFiltering] = useState(false)
   const [filters, setFilters] = useState(defaults)
   const project =
@@ -28,28 +23,13 @@ export function TaskWorkspace() {
     <>
       {project && (project.description || project.archived) && (
         <p className="text-sm wrap-anywhere text-muted-foreground">
-          {project.archived && "Archived project. "}
+          {project.archived && t("Archived project. ")}
           {project.description}
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav
-          aria-label="Project sections"
-          // The same pill switch as the messaging panel's tabs.
-          className="flex max-w-full flex-wrap rounded-3xl bg-column p-1 dark:bg-muted"
-        >
-          {tabs.map(([label, target]) => (
-            <button
-              key={label}
-              type="button"
-              aria-current={label === "Tasks" ? "page" : undefined}
-              className="cursor-pointer rounded-full px-5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-ring aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-sm"
-              onClick={() => label !== "Tasks" && navigate(target)}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
+      {/* Not faded in, so the tabs do not blink when switching. */}
+      <div className="flex animate-none! flex-wrap items-center justify-between gap-3">
+        <TaskTabs />
         <div className="flex flex-wrap items-center gap-3">
           <ProjectMembers
             selected={filters.owner}
@@ -63,7 +43,7 @@ export function TaskWorkspace() {
             onClick={() => setFiltering(!filtering)}
           >
             <ListFilter />
-            Filter
+            {t("Filter")}
           </Button>
         </div>
       </div>

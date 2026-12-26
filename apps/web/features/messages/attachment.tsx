@@ -1,6 +1,7 @@
 import { Download, FileText } from "lucide-react"
 import { useEffect, useState } from "react"
 import { messagesProvider, type Message } from "./data"
+import { useTranslation } from "react-i18next"
 
 const size = (bytes: number) =>
   bytes < 1024 * 1024
@@ -15,6 +16,7 @@ export function Attachment({
   workspace: string
   message: Message
 }) {
+  const { t } = useTranslation()
   const file = message.attachment!
   const image = file.type.startsWith("image/")
   const [url, setUrl] = useState<string>()
@@ -41,7 +43,9 @@ export function Attachment({
 
   if (failed)
     return (
-      <p className="text-xs text-destructive">Could not load {file.name}.</p>
+      <p className="text-xs text-destructive">
+        {t("Could not load")} {file.name}.
+      </p>
     )
   return (
     <a

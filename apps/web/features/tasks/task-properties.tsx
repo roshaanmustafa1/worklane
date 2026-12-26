@@ -1,21 +1,24 @@
+import { currentLocale } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 import { DoneSpark } from "@/components/ui/done-spark"
 import { useWorkspace } from "../dashboard/context"
 import { assigneesOf, type Task } from "../dashboard/model"
 import { canWrite } from "../dashboard/modules"
 import { useTaskAction } from "./use-task-action"
+import { useTranslation } from "react-i18next"
 
 export function TaskProperties({ task }: { task: Task }) {
+  const { t } = useTranslation()
   const { data, open } = useWorkspace()
   const { commit, pending, error } = useTaskAction()
   return (
     <section
       aria-labelledby="task-properties"
-      className="space-y-4 rounded-2xl border bg-card p-4 text-card-foreground shadow-panel"
+      className="space-y-3 rounded-2xl border bg-card p-4 text-card-foreground shadow-panel"
     >
       <div className="flex items-center justify-between gap-2">
         <h3 id="task-properties" className="text-sm font-semibold">
-          Properties
+          {t("Properties")}
         </h3>
         {canWrite(data.viewer.role) && (
           <Button
@@ -23,13 +26,13 @@ export function TaskProperties({ task }: { task: Task }) {
             variant="outline"
             onClick={() => open({ id: task.id, edit: true })}
           >
-            Edit task
+            {t("Edit task")}
           </Button>
         )}
       </div>
-      <dl className="grid gap-4 text-sm">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
         {[
-          ["Status", task.stage],
+          ["Status", t(task.stage)],
           [
             "Assignees",
             data.members
@@ -37,26 +40,32 @@ export function TaskProperties({ task }: { task: Task }) {
               .map((member) => member.name)
               .join(", "),
           ],
-          ["Priority", task.priority],
+          ["Priority", t(task.priority)],
           [
             "Project",
             data.projects.find((project) => project.id === task.project)?.name,
           ],
           [
             "Start date",
-            new Date(task.start + "T12:00:00").toLocaleDateString("en-US", {
-              dateStyle: "medium",
-            }),
+            new Date(task.start + "T12:00:00").toLocaleDateString(
+              currentLocale(),
+              {
+                dateStyle: "medium",
+              }
+            ),
           ],
           [
             "Due date",
-            new Date(task.due + "T12:00:00").toLocaleDateString("en-US", {
-              dateStyle: "medium",
-            }),
+            new Date(task.due + "T12:00:00").toLocaleDateString(
+              currentLocale(),
+              {
+                dateStyle: "medium",
+              }
+            ),
           ],
         ].map(([label, value]) => (
           <div key={label} className="space-y-1">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dt className="text-xs text-muted-foreground">{t(label ?? "")}</dt>
             <dd className="font-medium wrap-anywhere">{value}</dd>
           </div>
         ))}
@@ -68,7 +77,7 @@ export function TaskProperties({ task }: { task: Task }) {
           disabled={pending}
           onClick={() => commit({ type: "toggle", id: task.id })}
         >
-          {task.done ? "Reopen task" : "Mark complete"}
+          {task.done ? t("Reopen task") : t("Mark complete")}
         </Button>
       </DoneSpark>
       {error && (

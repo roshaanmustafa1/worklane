@@ -4,15 +4,17 @@ import { useWorkspace } from "../dashboard/context"
 import { notificationsFor } from "../dashboard/notifications"
 import { Avatar, Card, Empty } from "../dashboard/shared"
 import { TaskTime } from "../tasks/task-discussion"
+import { useTranslation } from "react-i18next"
 
 export function NotificationsView() {
+  const { t: tr } = useTranslation()
   const { data, save, open, navigate } = useWorkspace()
   const [unreadOnly, setUnreadOnly] = useState(false)
   const all = notificationsFor(data)
   const shown = unreadOnly ? all.filter((a) => !a.read) : all
   return (
     <Card
-      title="Notifications"
+      title={tr("Notifications")}
       action={
         <div className="flex flex-wrap gap-2">
           <div className="flex rounded-full border bg-muted p-1">
@@ -25,7 +27,7 @@ export function NotificationsView() {
                 onClick={() => setUnreadOnly(value)}
                 className="aria-pressed:bg-card aria-pressed:shadow-xs"
               >
-                {value ? "Unread" : "All"}
+                {value ? tr("Unread") : tr("All")}
               </Button>
             ))}
           </div>
@@ -35,12 +37,12 @@ export function NotificationsView() {
             disabled={all.every((a) => a.read)}
             onClick={() => save({ type: "read" })}
           >
-            Mark all as read
+            {tr("Mark all as read")}
           </Button>
         </div>
       }
     >
-      <ul>
+      <ul className="stagger">
         {shown.map((entry) => {
           const member = data.members.find((m) => m.id === entry.actor)
           const task = data.tasks.find((t) => t.id === entry.task)
@@ -51,9 +53,11 @@ export function NotificationsView() {
               <Avatar member={member} />
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="wrap-anywhere">
-                  {!entry.read && <span className="sr-only">Unread: </span>}
+                  {!entry.read && (
+                    <span className="sr-only">{tr("Unread:")} </span>
+                  )}
                   <strong className="font-medium">{member.name}</strong>{" "}
-                  {entry.action.replace(/ ·$/, "")}{" "}
+                  {tr(entry.action.replace(/ ·$/, ""))}{" "}
                   <button
                     className="cursor-pointer font-medium underline-offset-4 hover:underline"
                     onClick={() => open(task)}
@@ -83,7 +87,7 @@ export function NotificationsView() {
                       })
                     }
                   >
-                    {entry.read ? "Mark unread" : "Mark read"}
+                    {entry.read ? tr("Mark unread") : tr("Mark read")}
                   </Button>
                 </div>
               </div>
@@ -99,7 +103,9 @@ export function NotificationsView() {
       </ul>
       {!shown.length && (
         <Empty>
-          {unreadOnly ? "You are all caught up." : "No notifications yet."}
+          {unreadOnly
+            ? tr("You are all caught up.")
+            : tr("No notifications yet.")}
         </Empty>
       )}
     </Card>

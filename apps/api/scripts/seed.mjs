@@ -1,6 +1,6 @@
 // Sample data for local development, created through the API so that every
 // rule the app enforces also applies here.
-//   SEED_PASSWORD='choose one' pnpm --filter @worklane/api seed
+//   SEED_PASSWORD='choose one' pnpm --filter @trueteams/api seed
 import "dotenv/config"
 import { createApp } from "../dist/app.js"
 import { loadConfig } from "../dist/config.js"

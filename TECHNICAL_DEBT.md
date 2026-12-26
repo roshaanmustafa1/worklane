@@ -38,3 +38,8 @@ Category 11: lists are loaded per workspace and filtered and paged in the API, n
 Category 11 web connection: every change reloads the whole workspace; other people's changes appear when the tab regains focus, not live. The interface does not hide actions a role cannot perform; the server refuses them with a message. Production needs the web app and API on the same site for the session cookie.
 
 Production backups (PITR, encryption, off-host copy, a dedicated BYPASSRLS backup role) are not set up; only a local logical restore drill has run.
+
+## Web translation gaps (25 December 2026)
+
+- Still English: API error messages, some form limit errors built from parts, part of activity history ("moved to ..."), browser tab titles of server pages, the design-system page, typed date shortcuts, demo sample data.
+- The saved language applies after first paint, so a brief English flash is possible.

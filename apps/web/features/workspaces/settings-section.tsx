@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
@@ -13,9 +14,10 @@ export function SettingsSection({
   danger?: boolean
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <section
-      aria-label={title}
+      aria-label={t(title)}
       className="grid gap-3 py-7 first:pt-2 xl:grid-cols-[15rem_minmax(0,1fr)] xl:gap-8"
     >
       <div className="space-y-1">
@@ -25,9 +27,9 @@ export function SettingsSection({
             danger && "text-destructive"
           )}
         >
-          {title}
+          {t(title)}
         </h2>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <p className="text-sm text-muted-foreground">{t(description)}</p>
       </div>
       <div
         className={cn(

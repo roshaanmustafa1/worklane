@@ -9,8 +9,10 @@ import { addDays, addMonths, formatDay, weekStart } from "../dashboard/dates"
 import { localDay } from "../dashboard/model"
 import { Empty, tones } from "../dashboard/shared"
 import { ScheduleForm } from "./schedule-form"
+import { useTranslation } from "react-i18next"
 
 export function CalendarView() {
+  const { t: tr } = useTranslation()
   const { data, open } = useWorkspace()
   const today = localDay()
   const [selected, setSelected] = useState(today)
@@ -37,7 +39,7 @@ export function CalendarView() {
   }
   const title = month
     ? formatDay(first, { month: "long", year: "numeric" })
-    : "Week of " +
+    : tr("Week of ") +
       formatDay(first, { month: "short", day: "numeric", year: "numeric" })
   return (
     <>
@@ -45,18 +47,18 @@ export function CalendarView() {
         <Button
           variant="outline"
           size="icon"
-          aria-label={month ? "Previous month" : "Previous week"}
+          aria-label={month ? tr("Previous month") : tr("Previous week")}
           onClick={() => step(-1)}
         >
           <ChevronLeft />
         </Button>
         <Button variant="outline" onClick={() => setSelected(today)}>
-          Today
+          {tr("Today")}
         </Button>
         <Button
           variant="outline"
           size="icon"
-          aria-label={month ? "Next month" : "Next week"}
+          aria-label={month ? tr("Next month") : tr("Next week")}
           onClick={() => step(1)}
         >
           <ChevronRight />
@@ -74,16 +76,16 @@ export function CalendarView() {
               onClick={() => setMonth(value)}
               className="aria-pressed:bg-card aria-pressed:shadow-xs"
             >
-              {value ? "Month" : "Week"}
+              {value ? tr("Month") : tr("Week")}
             </Button>
           ))}
         </div>
         <Select
-          aria-label="Project"
+          aria-label={tr("Project")}
           value={project}
           onChange={(e) => setProject(e.target.value)}
         >
-          <option value="">All projects</option>
+          <option value="">{tr("All projects")}</option>
           {data.projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -91,11 +93,11 @@ export function CalendarView() {
           ))}
         </Select>
         <Select
-          aria-label="Assignee"
+          aria-label={tr("Assignee")}
           value={owner}
           onChange={(e) => setOwner(e.target.value)}
         >
-          <option value="">All assignees</option>
+          <option value="">{tr("All assignees")}</option>
           {data.members.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}
@@ -110,7 +112,7 @@ export function CalendarView() {
         >
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
             <span key={d} className="py-2">
-              {d}
+              {tr(d)}
             </span>
           ))}
         </div>
@@ -135,7 +137,7 @@ export function CalendarView() {
                     }) +
                     ", " +
                     due.length +
-                    " tasks due"
+                    tr(" tasks due")
                   }
                   className={cn(
                     "flex h-full w-full cursor-pointer flex-col gap-1 p-1 text-start text-xs hover:bg-muted aria-pressed:bg-accent",
@@ -171,7 +173,7 @@ export function CalendarView() {
                   ))}
                   {due.length > (month ? 3 : 6) && (
                     <span className="hidden sm:block">
-                      +{due.length - (month ? 3 : 6)} more
+                      +{due.length - (month ? 3 : 6)} {tr("more")}
                     </span>
                   )}
                   {due.length > 0 && (
@@ -186,7 +188,7 @@ export function CalendarView() {
         </ul>
       </div>
       <section
-        aria-label="Selected date"
+        aria-label={tr("Selected date")}
         className="rounded-2xl border bg-card px-5 py-3 shadow-panel"
       >
         <h2 className="py-2 font-semibold">
@@ -210,7 +212,9 @@ export function CalendarView() {
             <ScheduleForm key={task.id + task.due} task={task} />
           </div>
         ))}
-        {!dueOn(selected).length && <Empty>No tasks due on this date.</Empty>}
+        {!dueOn(selected).length && (
+          <Empty>{tr("No tasks due on this date.")}</Empty>
+        )}
       </section>
     </>
   )

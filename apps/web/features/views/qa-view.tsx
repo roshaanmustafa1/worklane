@@ -14,8 +14,10 @@ import {
 } from "../dashboard/modules"
 import { Card, Empty } from "../dashboard/shared"
 import { RecordForm, type Field } from "./record-form"
+import { useTranslation } from "react-i18next"
 
 export function QaView() {
+  const { t: tr } = useTranslation()
   const { data, save, open } = useWorkspace()
   const [tab, setTab] = useState<"Issues" | "Test cases">("Issues")
   const [editing, setEditing] = useState("")
@@ -25,17 +27,17 @@ export function QaView() {
   const writes = canWrite(data.viewer.role)
   const close = () => setEditing("")
   const projectOptions = [
-    { value: "", label: "No project" },
+    { value: "", label: tr("No project") },
     ...data.projects.map((p) => ({ value: p.id, label: p.name })),
   ]
   const projectName = (id: string) =>
-    data.projects.find((p) => p.id === id)?.name ?? "No project"
+    data.projects.find((p) => p.id === id)?.name ?? tr("No project")
   function remove(
     collection: "issues" | "testCases",
     id: string,
     name: string
   ) {
-    if (window.confirm('Delete "' + name + '"?'))
+    if (window.confirm(tr('Delete "{{name}}"?', { name })))
       void save({ type: "remove", collection, id })
   }
   function issueForm(issue?: Issue) {
@@ -80,7 +82,7 @@ export function QaView() {
         label: "Related task",
         type: "select",
         options: [
-          { value: "", label: "None" },
+          { value: "", label: tr("None") },
           ...data.tasks.map((t) => ({ value: t.id, label: t.title })),
         ],
         value: issue?.task,
@@ -96,8 +98,8 @@ export function QaView() {
     return (
       <RecordForm
         key={issue?.id ?? "new"}
-        label={issue ? "Edit issue" : "New issue"}
-        submitLabel="Save issue"
+        label={issue ? tr("Edit issue") : tr("New issue")}
+        submitLabel={tr("Save issue")}
         fields={fields}
         cancel={close}
         done={close}
@@ -122,8 +124,8 @@ export function QaView() {
     return (
       <RecordForm
         key={test?.id ?? "new"}
-        label={test ? "Edit test case" : "New test case"}
-        submitLabel="Save test case"
+        label={test ? tr("Edit test case") : tr("New test case")}
+        submitLabel={tr("Save test case")}
         cancel={close}
         done={close}
         fields={[
@@ -182,49 +184,55 @@ export function QaView() {
               }}
               className="aria-pressed:bg-card aria-pressed:shadow-xs"
             >
-              {name}
+              {tr(name)}
             </Button>
           ))}
         </div>
         {writes && (
           <Button onClick={() => setEditing("new")}>
             <Plus aria-hidden />
-            {tab === "Issues" ? "New issue" : "New test case"}
+            {tab === "Issues" ? tr("New issue") : tr("New test case")}
           </Button>
         )}
         {tab === "Issues" && (
           <>
             <Select
-              aria-label="Status"
+              aria-label={tr("Status")}
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             >
-              <option value="">All statuses</option>
+              <option value="">{tr("All statuses")}</option>
               {issueStatuses.map((s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>
+                  {tr(s)}
+                </option>
               ))}
             </Select>
             <Select
-              aria-label="Severity"
+              aria-label={tr("Severity")}
               value={severity}
               onChange={(e) => setSeverity(e.target.value)}
             >
-              <option value="">All severities</option>
+              <option value="">{tr("All severities")}</option>
               {severities.map((s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>
+                  {tr(s)}
+                </option>
               ))}
             </Select>
           </>
         )}
         {tab === "Test cases" && (
           <Select
-            aria-label="Result"
+            aria-label={tr("Result")}
             value={result}
             onChange={(e) => setResult(e.target.value)}
           >
-            <option value="">All results</option>
+            <option value="">{tr("All results")}</option>
             {testResults.map((r) => (
-              <option key={r}>{r}</option>
+              <option key={r} value={r}>
+                {tr(r)}
+              </option>
             ))}
           </Select>
         )}
@@ -234,10 +242,10 @@ export function QaView() {
       </Reveal>
       {tab === "Issues" ? (
         <Card
-          title="Issues"
+          title={tr("Issues")}
           className="motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in"
         >
-          <ul>
+          <ul className="stagger">
             {issues.map((issue) => {
               const task = data.tasks.find((t) => t.id === issue.task)
               return (
@@ -248,7 +256,7 @@ export function QaView() {
                     <div className="space-y-1">
                       <p className="font-medium wrap-anywhere">{issue.title}</p>
                       <p className="text-xs text-muted-foreground">
-                        {issue.severity} · {issue.status} ·{" "}
+                        {tr(issue.severity)} · {tr(issue.status)} ·{" "}
                         {data.members.find((m) => m.id === issue.owner)?.name} ·{" "}
                         {projectName(issue.project)}
                       </p>
@@ -271,21 +279,25 @@ export function QaView() {
                           <>
                             <Button
                               variant="ghost"
-                              aria-label={"Edit " + issue.title}
+                              aria-label={tr("Edit {{name}}", {
+                                name: issue.title,
+                              })}
                               size="xs"
                               onClick={() => setEditing(issue.id)}
                             >
-                              Edit
+                              {tr("Edit")}
                             </Button>
                             <Button
                               variant="destructive"
-                              aria-label={"Delete " + issue.title}
+                              aria-label={tr("Delete {{name}}", {
+                                name: issue.title,
+                              })}
                               size="xs"
                               onClick={() =>
                                 remove("issues", issue.id, issue.title)
                               }
                             >
-                              Delete
+                              {tr("Delete")}
                             </Button>
                           </>
                         )}
@@ -296,18 +308,18 @@ export function QaView() {
               )
             })}
           </ul>
-          {!issues.length && <Empty>No issues to show.</Empty>}
+          {!issues.length && <Empty>{tr("No issues to show.")}</Empty>}
         </Card>
       ) : (
         <Card
-          title="Test cases"
+          title={tr("Test cases")}
           action={
             <span className="text-xs text-muted-foreground">
-              Results are recorded by hand
+              {tr("Results are recorded by hand")}
             </span>
           }
         >
-          <ul>
+          <ul className="stagger">
             {tests.map((test) => (
               <li key={test.id} className="border-t py-3 text-sm">
                 {editing === test.id ? (
@@ -325,7 +337,9 @@ export function QaView() {
                     )}
                     <div className="flex flex-wrap items-center gap-2">
                       <Select
-                        aria-label={"Result of " + test.title}
+                        aria-label={tr("Result of {{name}}", {
+                          name: test.title,
+                        })}
                         disabled={!writes}
                         value={test.result}
                         onChange={(e) => {
@@ -341,28 +355,34 @@ export function QaView() {
                         }}
                       >
                         {testResults.map((r) => (
-                          <option key={r}>{r}</option>
+                          <option key={r} value={r}>
+                            {tr(r)}
+                          </option>
                         ))}
                       </Select>
                       {writes && (
                         <>
                           <Button
                             variant="ghost"
-                            aria-label={"Edit " + test.title}
+                            aria-label={tr("Edit {{name}}", {
+                              name: test.title,
+                            })}
                             size="xs"
                             onClick={() => setEditing(test.id)}
                           >
-                            Edit
+                            {tr("Edit")}
                           </Button>
                           <Button
                             variant="destructive"
-                            aria-label={"Delete " + test.title}
+                            aria-label={tr("Delete {{name}}", {
+                              name: test.title,
+                            })}
                             size="xs"
                             onClick={() =>
                               remove("testCases", test.id, test.title)
                             }
                           >
-                            Delete
+                            {tr("Delete")}
                           </Button>
                         </>
                       )}
@@ -372,7 +392,7 @@ export function QaView() {
               </li>
             ))}
           </ul>
-          {!tests.length && <Empty>No test cases to show.</Empty>}
+          {!tests.length && <Empty>{tr("No test cases to show.")}</Empty>}
         </Card>
       )}
     </>

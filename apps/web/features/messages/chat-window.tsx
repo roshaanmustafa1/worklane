@@ -1,3 +1,4 @@
+import { ChatSkeleton } from "../dashboard/skeletons"
 import {
   Image as ImageIcon,
   Maximize2,
@@ -27,6 +28,7 @@ import {
   dayLabel,
   type Contact,
 } from "./parts"
+import { useTranslation } from "react-i18next"
 
 const REFRESH_MS = 4000
 const STATUS_MS = 3000
@@ -53,6 +55,7 @@ export function ChatWindow({
   lastTime: number | undefined
   onSent: () => void
 }) {
+  const { t } = useTranslation()
   const { data, openChat } = useWorkspace()
   const [large, setLarge] = useState(false)
   const { people, teams } = contacts(data)
@@ -62,7 +65,7 @@ export function ChatWindow({
       : [...people, ...teams].find((c) => chatKey(c.chat) === chatKey(target))
   // The person or project has gone since the window was opened.
   if (target !== "new" && !contact) return null
-  const title = contact?.name ?? "New message"
+  const title = contact?.name ?? t("New message")
   return (
     <section
       aria-label={title}
@@ -108,7 +111,9 @@ export function ChatWindow({
         )}
         <button
           type="button"
-          aria-label={large ? "Make window smaller" : "Make window larger"}
+          aria-label={
+            large ? t("Make window smaller") : t("Make window larger")
+          }
           className={cn(iconButton, "max-sm:hidden")}
           onClick={() => setLarge(!large)}
         >
@@ -120,7 +125,7 @@ export function ChatWindow({
         </button>
         <button
           type="button"
-          aria-label="Close chat"
+          aria-label={t("Close chat")}
           className={iconButton}
           onClick={() => openChat(undefined)}
         >
@@ -148,6 +153,7 @@ function Picker({
   all: Contact[]
   presence: Record<string, Presence>
 }) {
+  const { t } = useTranslation()
   const { openChat } = useWorkspace()
   const [query, setQuery] = useState("")
   const [highlight, setHighlight] = useState(0)
@@ -161,13 +167,13 @@ function Picker({
         <input
           autoFocus
           role="combobox"
-          aria-label="Recipient"
+          aria-label={t("Recipient")}
           aria-expanded
           aria-controls="recipients"
           aria-activedescendant={
             found.length ? "to-" + chatKey(found[current]!.chat) : undefined
           }
-          placeholder="Type a name"
+          placeholder={t("Type a name")}
           className="h-10 w-full rounded-full border border-transparent bg-muted px-4 text-sm transition-colors outline-none focus:border-primary/50 focus:bg-card"
           value={query}
           onChange={(event) => {
@@ -187,12 +193,12 @@ function Picker({
         />
       </div>
       <p className="px-4 pt-4 pb-1 text-[0.6875rem] font-semibold tracking-wider text-muted-foreground uppercase">
-        Suggested
+        {t("Suggested")}
       </p>
       <ul
         id="recipients"
         role="listbox"
-        aria-label="Suggested"
+        aria-label={t("Suggested")}
         className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2"
       >
         {found.map((c, index) => (
@@ -224,7 +230,9 @@ function Picker({
           </li>
         ))}
         {!found.length && (
-          <li className="px-4 py-3 text-sm text-muted-foreground">No match</li>
+          <li className="px-4 py-3 text-sm text-muted-foreground">
+            {t("No match")}
+          </li>
         )}
       </ul>
     </>
@@ -240,6 +248,7 @@ function Conversation({
   prefs: ChatPrefs
   onSent: () => void
 }) {
+  const { t } = useTranslation()
   const { data } = useWorkspace()
   const workspace = data.workspace.id
   const [all, setMessages] = useState<Message[]>()
@@ -366,7 +375,9 @@ function Conversation({
       onSent()
     } catch (reason) {
       setProblem(
-        reason instanceof Error ? reason.message : "Could not send. Try again."
+        reason instanceof Error
+          ? reason.message
+          : t("Could not send. Try again.")
       )
     } finally {
       setSending(false)
@@ -379,7 +390,7 @@ function Conversation({
     input.value = ""
     if (!picked) return
     if (!picked.size || picked.size > FILE_LIMIT) {
-      setProblem("Attach a file of up to 2 MB.")
+      setProblem(t("Attach a file of up to 2 MB."))
       return
     }
     setProblem("")
@@ -390,7 +401,7 @@ function Conversation({
   const author = (id: string): Member =>
     data.members.find((m) => m.id === id) ?? {
       id,
-      name: "Former member",
+      name: t("Former member"),
       role: "Member",
     }
 
@@ -399,7 +410,7 @@ function Conversation({
       <div
         ref={list}
         role="log"
-        aria-label={"Messages with " + contact.name}
+        aria-label={t("Messages with {{name}}", { name: contact.name })}
         tabIndex={0}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-2 focus-visible:outline-ring"
         onScroll={(event) => {
@@ -410,13 +421,12 @@ function Conversation({
       >
         {/* A short chat sits just above the box, not at the far top. */}
         <div className="mt-auto">
-          {!messages?.length && (
+          {!messages && !failed && <ChatSkeleton />}
+          {!messages?.length && (messages || failed) && (
             <p className="py-4 text-center text-sm text-muted-foreground">
               {messages
-                ? "No messages yet. Say hello."
-                : failed
-                  ? "Could not load messages."
-                  : "Loading messages…"}
+                ? t("No messages yet. Say hello.")
+                : t("Could not load messages.")}
             </p>
           )}
           {messages?.map((message, index) => {
@@ -453,7 +463,7 @@ function Conversation({
                     )}
                   >
                     {own ? (
-                      <span className="sr-only">You</span>
+                      <span className="sr-only">{t("You")}</span>
                     ) : (
                       <span
                         className={
@@ -494,7 +504,7 @@ function Conversation({
                       {clock(message.time)}
                     </time>
                     {member && message.id === mine?.id && (
-                      <span>{seen ? " · Seen" : " · Sent"}</span>
+                      <span>{" · " + t(seen ? "Seen" : "Sent")}</span>
                     )}
                   </p>
                 )}
@@ -510,7 +520,7 @@ function Conversation({
       </div>
       {!canWrite(data.viewer.role) ? (
         <p className="border-t p-3 text-center text-sm text-muted-foreground">
-          Your role can read messages but not send them.
+          {t("Your role can read messages but not send them.")}
         </p>
       ) : (
         <form
@@ -522,15 +532,15 @@ function Conversation({
         >
           {(problem || (failed && messages)) && (
             <p role="alert" className="px-1 pb-1.5 text-xs text-destructive">
-              {problem || "New messages could not be loaded. Retrying."}
+              {problem || t("New messages could not be loaded. Retrying.")}
             </p>
           )}
           <div className="rounded-2xl border border-input transition-colors focus-within:border-primary/60">
             <textarea
               ref={box}
               autoFocus
-              aria-label={"Message " + contact.name}
-              placeholder="Write a message…"
+              aria-label={t("Message {{name}}", { name: contact.name })}
+              placeholder={t("Write a message…")}
               rows={2}
               maxLength={4000}
               value={draft}
@@ -554,7 +564,7 @@ function Conversation({
                 <span className="min-w-0 flex-1 truncate">{file.name}</span>
                 <button
                   type="button"
-                  aria-label={"Remove " + file.name}
+                  aria-label={t("Remove {{name}}", { name: file.name })}
                   className="cursor-pointer focus-visible:outline-ring"
                   onClick={() => setFile(undefined)}
                 >
@@ -589,14 +599,14 @@ function Conversation({
               ).map(([label, accept, Icon]) => (
                 <label
                   key={label}
-                  title={label}
+                  title={t(label)}
                   className={cn(iconButton, "focus-within:outline-2")}
                 >
                   <Icon className="size-4.5" aria-hidden />
                   <input
                     type="file"
                     accept={accept}
-                    aria-label={label}
+                    aria-label={t(label)}
                     className="sr-only"
                     onChange={(event) => attach(event.currentTarget)}
                   />
@@ -604,7 +614,7 @@ function Conversation({
               ))}
               <button
                 type="button"
-                aria-label="Add emoji"
+                aria-label={t("Add emoji")}
                 aria-expanded={picking}
                 className={iconButton}
                 onClick={() => setPicking(!picking)}
@@ -614,8 +624,8 @@ function Conversation({
               <Button
                 type="submit"
                 size="sm"
-                aria-label="Send"
-                title="Send"
+                aria-label={t("Send")}
+                title={t("Send")}
                 className="ms-auto size-8 rounded-full p-0"
                 disabled={sending || (!draft.trim() && !file)}
               >

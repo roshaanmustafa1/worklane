@@ -1,4 +1,4 @@
-# Worklane Design System Direction
+# TrueTeams Design System Direction
 
 The interactive component preview lives at `/design-system`. The dashboard at `/` uses these primitives and the semantic navigation, success, warning and info tokens.
 

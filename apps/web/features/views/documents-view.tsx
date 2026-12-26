@@ -10,8 +10,10 @@ import { canWrite } from "../dashboard/modules"
 import { Card, Empty } from "../dashboard/shared"
 import { TaskTime } from "../tasks/task-discussion"
 import { RecordForm } from "./record-form"
+import { useTranslation } from "react-i18next"
 
 export function DocumentsView() {
+  const { t } = useTranslation()
   const { data, save } = useWorkspace()
   const [query, setQuery] = useState("")
   const [project, setProject] = useState("")
@@ -26,13 +28,13 @@ export function DocumentsView() {
   )
   const current = data.documents.find((d) => d.id === selected)
   const projectName = (id: string) =>
-    data.projects.find((p) => p.id === id)?.name ?? "Workspace"
+    data.projects.find((p) => p.id === id)?.name ?? t("Workspace")
   function form(document?: Note) {
     return (
       <RecordForm
         key={document?.id ?? "new"}
-        label={document ? "Edit document" : "New document"}
-        submitLabel="Save document"
+        label={document ? t("Edit document") : t("New document")}
+        submitLabel={t("Save document")}
         cancel={() => setEditing("")}
         done={() => setEditing("")}
         fields={[
@@ -49,7 +51,7 @@ export function DocumentsView() {
             type: "select",
             value: document?.project ?? project,
             options: [
-              { value: "", label: "Whole workspace" },
+              { value: "", label: t("Whole workspace") },
               ...data.projects.map((p) => ({ value: p.id, label: p.name })),
             ],
           },
@@ -74,7 +76,12 @@ export function DocumentsView() {
     )
   }
   function remove(document: Note) {
-    if (!window.confirm('Delete the document "' + document.title + '"?')) return
+    if (
+      !window.confirm(
+        t('Delete the document "{{name}}"?', { name: document.title })
+      )
+    )
+      return
     void save({ type: "remove", collection: "documents", id: document.id })
     setSelected("")
   }
@@ -84,24 +91,24 @@ export function DocumentsView() {
         {canWrite(data.viewer.role) && (
           <Button onClick={() => setEditing("new")}>
             <Plus aria-hidden />
-            New document
+            {t("New document")}
           </Button>
         )}
         <div className="min-w-44 flex-1">
           <Input
             type="search"
-            aria-label="Search documents"
-            placeholder="Search documents"
+            aria-label={t("Search documents")}
+            placeholder={t("Search documents")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
         <Select
-          aria-label="Project"
+          aria-label={t("Project")}
           value={project}
           onChange={(e) => setProject(e.target.value)}
         >
-          <option value="">All documents</option>
+          <option value="">{t("All documents")}</option>
           {data.projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -124,33 +131,33 @@ export function DocumentsView() {
                     size="sm"
                     onClick={() => setEditing(current.id)}
                   >
-                    Edit
+                    {t("Edit")}
                   </Button>
                   <Button
                     variant="destructive"
                     size="sm"
                     onClick={() => remove(current)}
                   >
-                    Delete
+                    {t("Delete")}
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => setSelected("")}
                   >
-                    Close
+                    {t("Close")}
                   </Button>
                 </div>
               )
             }
           >
             <p className="border-t py-3 text-sm leading-6 wrap-anywhere whitespace-pre-wrap">
-              {current.body || "This document is empty."}
+              {current.body || t("This document is empty.")}
             </p>
           </Card>
         ))}
-      <Card title="Documents">
-        <ul>
+      <Card title={t("Documents")}>
+        <ul className="stagger">
           {documents.map((document) => (
             <li key={document.id} className="border-t py-3 text-sm">
               <button
@@ -164,7 +171,7 @@ export function DocumentsView() {
                 {document.title}
               </button>
               <p className="text-xs text-muted-foreground">
-                {projectName(document.project)} · Updated{" "}
+                {projectName(document.project)} {t("· Updated")}{" "}
                 <TaskTime time={document.updated} />
               </p>
             </li>
@@ -173,8 +180,8 @@ export function DocumentsView() {
         {!documents.length && (
           <Empty>
             {data.documents.length
-              ? "No documents match."
-              : "No documents yet."}
+              ? t("No documents match.")
+              : t("No documents yet.")}
           </Empty>
         )}
       </Card>

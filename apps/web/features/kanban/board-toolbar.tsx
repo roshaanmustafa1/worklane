@@ -15,6 +15,7 @@ import { useWorkspace } from "../dashboard/context"
 import { priorities, stagesOf } from "../dashboard/model"
 import { Avatar } from "../dashboard/shared"
 import { defaults, type Filters } from "./filters"
+import { useTranslation } from "react-i18next"
 
 // Borderless inside the bar, so the bar itself is the only outline.
 const control = "h-9 rounded-full border-transparent font-medium hover:bg-muted"
@@ -39,11 +40,12 @@ function FilterMenu({
   options: { value: string; label: string; icon?: ReactNode }[]
   onChange: (value: string) => void
 }) {
+  const { t } = useTranslation()
   const chosen = options.find((o) => o.value === value)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={label + ": " + (chosen?.label ?? all)}
+        aria-label={label + ": " + (chosen?.label ?? t(all))}
         className={cn(
           "flex h-9 max-w-56 cursor-pointer items-center gap-2 rounded-full border ps-3.5 pe-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted",
           chosen
@@ -52,12 +54,12 @@ function FilterMenu({
         )}
       >
         {chosen?.icon}
-        <span className="truncate">{chosen?.label ?? all}</span>
+        <span className="truncate">{chosen?.label ?? t(all)}</span>
         <ChevronDown className="size-4 shrink-0 opacity-60" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
-          {[{ value: "", label: all }, ...options].map((option) => (
+          {[{ value: "", label: t(all) }, ...options].map((option) => (
             <DropdownMenuRadioItem key={option.value} value={option.value}>
               <span className="flex min-w-0 items-center gap-2">
                 {"icon" in option && option.icon}
@@ -83,6 +85,7 @@ export function BoardToolbar({
   table?: boolean
   fixedProject?: boolean
 }) {
+  const { t } = useTranslation()
   const { data } = useWorkspace()
   const [expanded, setExpanded] = useState(false)
   const count = [
@@ -103,8 +106,8 @@ export function BoardToolbar({
             className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
-            aria-label="Search cards"
-            placeholder="Search cards"
+            aria-label={t("Search cards")}
+            placeholder={t("Search cards")}
             className={cn(control, "bg-muted ps-9 font-normal")}
             value={filters.query}
             onChange={(event) => set("query")(event.target.value)}
@@ -113,7 +116,7 @@ export function BoardToolbar({
         <span aria-hidden className="mx-1 hidden h-5 w-px bg-border sm:block" />
         {!fixedProject && (
           <FilterMenu
-            label="Project"
+            label={t("Project")}
             all="All projects"
             value={filters.project}
             options={data.projects.map((p) => ({ value: p.id, label: p.name }))}
@@ -127,7 +130,7 @@ export function BoardToolbar({
           onClick={() => setExpanded(!expanded)}
         >
           <Filter />
-          Filters
+          {t("Filters")}
           {count > 0 && (
             <span className="grid size-5 place-items-center rounded-full bg-primary text-xs text-primary-foreground">
               {count}
@@ -142,14 +145,14 @@ export function BoardToolbar({
             onClick={() => onChange(defaults)}
           >
             <X />
-            Reset
+            {t("Reset")}
           </Button>
         )}
       </div>
       <Reveal open={expanded}>
         <div className="mt-1.5 flex flex-wrap gap-1.5 border-t pt-1.5">
           <FilterMenu
-            label="Assignee"
+            label={t("Assignee")}
             all="All assignees"
             value={filters.owner}
             options={data.members.map((m) => ({
@@ -161,34 +164,34 @@ export function BoardToolbar({
           />
           {table && (
             <FilterMenu
-              label="Status"
+              label={t("Status")}
               all="All statuses"
               value={filters.stage}
               options={stagesOf(...data.projects).map((x) => ({
                 value: x,
-                label: x,
+                label: t(x),
               }))}
               onChange={set("stage")}
             />
           )}
           <FilterMenu
-            label="Priority"
+            label={t("Priority")}
             all="All priorities"
             value={filters.priority}
             options={priorities.map((x) => ({
               value: x,
-              label: x,
+              label: t(x),
               icon: <span className={cn("size-2 rounded-full", dots[x])} />,
             }))}
             onChange={set("priority")}
           />
           <FilterMenu
-            label="Due date"
+            label={t("Due date")}
             all="All dates"
             value={filters.due}
             options={["Overdue", "Today", "Next 7 days"].map((x) => ({
               value: x,
-              label: x,
+              label: t(x),
             }))}
             onChange={set("due")}
           />

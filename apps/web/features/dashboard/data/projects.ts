@@ -1,5 +1,7 @@
 import {
   accents,
+  canChangeList,
+  stages,
   type Dashboard,
   type Project,
   type ProjectChange,
@@ -74,7 +76,54 @@ export function changeProject(
     return {
       ...data,
       projects: data.projects.map((p) =>
-        p.id === project.id ? { ...p, lists: [...lists, name] } : p
+        p.id === project.id
+          ? {
+              ...p,
+              lists: [...lists, name],
+              listOwners: { ...p.listOwners, [name]: data.viewer.id },
+            }
+          : p
+      ),
+    }
+  }
+  if (change.type === "rename-list" || change.type === "delete-list") {
+    const lists = project.lists ?? []
+    if (!lists.includes(change.name))
+      throw new ValidationError("This list no longer exists.")
+    if (!canChangeList(data.viewer, project, change.name))
+      throw new ValidationError(
+        "Only the person who made this list, or the owner, can change it."
+      )
+    const newName =
+      change.type === "rename-list" ? change.newName.trim() : undefined
+    if (newName !== undefined) {
+      if (!newName || newName.length > LIST_NAME_LIMIT)
+        throw new ValidationError(
+          "Enter a list name of up to " + LIST_NAME_LIMIT + " characters."
+        )
+      const taken = stagesOf(project).filter((list) => list !== change.name)
+      if (taken.some((list) => list.toLowerCase() === newName.toLowerCase()))
+        throw new ValidationError("This board already has that list.")
+    }
+    const listOwners = { ...project.listOwners }
+    const creator = listOwners[change.name]
+    delete listOwners[change.name]
+    if (newName !== undefined && creator) listOwners[newName] = creator
+    const next = {
+      ...project,
+      lists: lists.flatMap((list) =>
+        list !== change.name ? [list] : newName === undefined ? [] : [newName]
+      ),
+      listOwners,
+    }
+    return {
+      ...data,
+      projects: data.projects.map((p) => (p.id === project.id ? next : p)),
+      // Cards are kept: a deleted list's go back to the first column.
+      tasks: data.tasks.map((t) =>
+        t.project === project.id && t.stage === change.name
+          ? { ...t, stage: newName ?? stages[0], done: false }
+          : t
       ),
     }
   }

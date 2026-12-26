@@ -23,6 +23,7 @@ import { ProjectForm } from "../../projects/project-form"
 import type { Project } from "../model"
 import { canManage } from "../modules"
 import { tones } from "../shared"
+import { useTranslation } from "react-i18next"
 
 const trigger =
   "flex h-10 min-w-0 max-w-64 cursor-pointer items-center gap-2 rounded-full border bg-card ps-1.5 pe-3 text-sm font-semibold transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted"
@@ -52,13 +53,14 @@ function Row({
   name: string
   open: number
 }) {
+  const { t: tr } = useTranslation()
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2.5">
       <Tile project={project} />
       <span className="min-w-0">
         <span className="block truncate font-medium">{name}</span>
         <span className="block text-xs text-muted-foreground">
-          {open} open {open === 1 ? "task" : "tasks"}
+          {open} {tr("open")} {open === 1 ? "task" : tr("tasks")}
         </span>
       </span>
     </span>
@@ -67,6 +69,7 @@ function Row({
 
 /** Chooses whose tasks the board shows: every project, or one of them. */
 export function ProjectPicker() {
+  const { t: tr } = useTranslation()
   const { data, view, navigate, openChat } = useWorkspace()
   const [adding, setAdding] = useState(false)
   const manager = canManage(data.viewer.role)
@@ -96,14 +99,14 @@ export function ProjectPicker() {
     )
 
   const shown = current ?? only
-  const label = shown?.name ?? "All projects"
+  const label = shown?.name ?? tr("All projects")
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
           openOnHover
           delay={100}
-          aria-label={"Project: " + label}
+          aria-label={tr("Project: {{name}}", { name: label })}
           title={label}
           className={trigger}
         >
@@ -115,12 +118,12 @@ export function ProjectPicker() {
           <div className="w-64">
             <div className="flex items-center justify-between ps-3 pe-1">
               <p className="text-[0.6875rem] font-semibold tracking-wider text-muted-foreground uppercase">
-                Projects
+                {tr("Projects")}
               </p>
               {manager && (
                 <Menu.Item
-                  aria-label="New project"
-                  title="New project"
+                  aria-label={tr("New project")}
+                  title={tr("New project")}
                   className="grid size-7 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground outline-none data-highlighted:ring-2 data-highlighted:ring-ring data-highlighted:ring-offset-2 data-highlighted:ring-offset-popover"
                   onClick={() => setAdding(true)}
                 >
@@ -129,7 +132,7 @@ export function ProjectPicker() {
               )}
             </div>
             <DropdownMenuRadioGroup
-              aria-label="Project"
+              aria-label={tr("Project")}
               value={current?.id ?? ""}
               onValueChange={(id: string) =>
                 navigate(id ? { project: id } : "Kanban board")
@@ -158,14 +161,14 @@ export function ProjectPicker() {
               >
                 <span className="flex items-center gap-2.5">
                   <MessageSquare className="size-4" aria-hidden />
-                  Team chat
+                  {tr("Team chat")}
                 </span>
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onClick={() => navigate("Projects")}>
               <span className="flex items-center gap-2.5">
                 <Settings2 className="size-4" aria-hidden />
-                Manage projects
+                {tr("Manage projects")}
               </span>
             </DropdownMenuItem>
           </div>
@@ -173,8 +176,8 @@ export function ProjectPicker() {
       </DropdownMenu>
       <Dialog open={adding} onOpenChange={setAdding}>
         <DialogContent
-          title="New project"
-          description="Give it a name and choose who works on it."
+          title={tr("New project")}
+          description={tr("Give it a name and choose who works on it.")}
         >
           <ProjectForm close={() => setAdding(false)} />
         </DialogContent>

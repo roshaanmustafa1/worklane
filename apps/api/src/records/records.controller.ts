@@ -42,7 +42,7 @@ import {
   type TimeQuery,
   type TimerStart,
   type TimerStop,
-} from "@worklane/api-contracts"
+} from "@trueteams/api-contracts"
 import { fromNodeHeaders } from "better-auth/node"
 import type { Auth } from "../auth/auth.js"
 import {

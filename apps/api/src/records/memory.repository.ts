@@ -1,4 +1,4 @@
-import type { TimerRecord } from "@worklane/api-contracts"
+import type { TimerRecord } from "@trueteams/api-contracts"
 import type { Records, RecordsRepository } from "./repository.js"
 
 type Store = { [K in keyof Records]: Records[K][] }
@@ -38,6 +38,19 @@ export class MemoryRecordsRepository implements RecordsRepository {
     if (this.timers.has(timer.userId)) return false
     this.timers.set(timer.userId, structuredClone(timer))
     return true
+  }
+  /** What deleting a task does to the records that point at it. */
+  async forgetTask(workspaceId: string, taskId: string) {
+    const gone = (row: { workspaceId: string; taskId: string | null }) =>
+      row.workspaceId === workspaceId && row.taskId === taskId
+    this.store.time = this.store.time.filter((entry) => !gone(entry))
+    this.store.issues = this.store.issues.map((issue) =>
+      gone(issue)
+        ? { ...issue, taskId: null, version: issue.version + 1 }
+        : issue
+    )
+    for (const [userId, timer] of this.timers)
+      if (gone(timer)) this.timers.delete(userId)
   }
   async purge(workspaceId: string) {
     for (const items of Object.values(this.store))

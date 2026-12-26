@@ -3,7 +3,10 @@ import { Trash2, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { Task } from "../dashboard/model"
+import { useWorkspace } from "../dashboard/context"
+import { canWrite } from "../dashboard/modules"
 import { useTaskAction } from "./use-task-action"
+import { useTranslation } from "react-i18next"
 
 export function TaskChecklist({
   task,
@@ -12,6 +15,10 @@ export function TaskChecklist({
   task: Task
   readOnly?: boolean
 }) {
+  const { t } = useTranslation()
+  const { data } = useWorkspace()
+  // Ticking works wherever the list shows; readOnly only hides adding and removing.
+  const writer = canWrite(data.viewer.role)
   const [title, setTitle] = useState("")
   const { commit, pending, error } = useTaskAction()
   const completed = task.subtasks.filter((item) => item.done).length
@@ -19,10 +26,10 @@ export function TaskChecklist({
     <section className="space-y-3" aria-labelledby="checklist-heading">
       <div className="flex items-center justify-between gap-2">
         <h3 id="checklist-heading" className="text-sm font-semibold">
-          Checklist
+          {t("Checklist")}
         </h3>
         <span className="text-xs text-muted-foreground" aria-live="polite">
-          {completed} of {task.subtasks.length} complete
+          {completed} {t("of")} {task.subtasks.length} {t("complete")}
         </span>
       </div>
       {task.subtasks.length > 0 ? (
@@ -34,7 +41,7 @@ export function TaskChecklist({
                   type="checkbox"
                   className="size-4 shrink-0 accent-primary"
                   checked={item.done}
-                  disabled={pending || readOnly}
+                  disabled={pending || !writer}
                   onChange={() =>
                     commit({
                       type: "toggle-subtask",
@@ -57,7 +64,7 @@ export function TaskChecklist({
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={"Remove " + item.title}
+                  aria-label={t("Remove {{name}}", { name: item.title })}
                   disabled={pending}
                   onClick={() =>
                     commit({
@@ -75,7 +82,9 @@ export function TaskChecklist({
         </ul>
       ) : (
         <p className="text-sm text-muted-foreground">
-          {readOnly ? "No checklist." : "Break this task into smaller steps."}
+          {readOnly
+            ? t("No checklist.")
+            : t("Break this task into smaller steps.")}
         </p>
       )}
       {!readOnly && (
@@ -89,13 +98,13 @@ export function TaskChecklist({
           }}
         >
           <label className="grid min-w-0 flex-1 gap-1.5 text-xs font-medium">
-            New checklist item
+            {t("New checklist item")}
             <Input
               value={title}
               required
               maxLength={120}
               disabled={pending}
-              placeholder="What needs to be done?"
+              placeholder={t("What needs to be done?")}
               onChange={(event) => setTitle(event.target.value)}
               aria-describedby={error ? "checklist-error" : undefined}
             />
@@ -104,10 +113,10 @@ export function TaskChecklist({
             type="submit"
             variant="outline"
             disabled={pending || !title.trim()}
-            aria-label="Add checklist item"
+            aria-label={t("Add checklist item")}
           >
             <Plus aria-hidden />
-            Add
+            {t("Add")}
           </Button>
         </form>
       )}

@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased — Category 01 foundation
+## Unreleased
+
+- Owners and admins can now delete a task, from the card menu or the task details. Its comments, files, checklist, activity and logged time go with it; linked issues stay without the link.
+
+- Added a language choice to the web app (English, Arabic, German, Spanish, French) with right-to-left layout for Arabic, using react-i18next. The choice is kept in the browser.
+
+- Added a per-member performance report on the Team page (completed, on time, overdue, open, time logged), and history of list and due date changes. — Category 01 foundation
+
+- Own lists can be renamed or deleted by their creator or the workspace owner; a deleted list's cards move to To do.
+- Fixed: the database refused cards in a project's own list (migration 20261224000400_list_owners).
 
 - Established the pnpm/Turborepo workspace with Next.js web, NestJS API, and shared types, validation, and API contracts packages.
 - Added PostgreSQL reference infrastructure and security, testing, operations, and inactive CI-template documentation for integration review.

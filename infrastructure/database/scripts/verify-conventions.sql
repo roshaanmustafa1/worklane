@@ -44,9 +44,9 @@ WHERE k.contype = 'f'
 UNION ALL
 SELECT 'runtime role is superuser or bypasses RLS', r.rolname::text
 FROM pg_roles r
-WHERE r.rolname LIKE 'worklane\_%' AND (r.rolsuper OR r.rolbypassrls)
+WHERE r.rolname LIKE 'trueteams\_%' AND (r.rolsuper OR r.rolbypassrls)
 UNION ALL
 SELECT 'runtime role owns objects or has DDL rights', r.rolname::text
 FROM pg_roles r
-WHERE r.rolname IN ('worklane_app', 'worklane_worker', 'worklane_readonly')
+WHERE r.rolname IN ('trueteams_app', 'trueteams_worker', 'trueteams_readonly')
   AND (has_schema_privilege(r.rolname, 'public', 'CREATE') OR has_schema_privilege(r.rolname, 'app', 'CREATE'));

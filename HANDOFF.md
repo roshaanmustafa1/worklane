@@ -1,5 +1,19 @@
 # Worklane Handoff
 
+## Task delete (26 December 2026, Claude Code)
+
+- DELETE /api/v1/workspaces/:id/tasks/:taskId, owners and admins only. UI: card menu and task details, with a confirm prompt.
+- Passed: typecheck, lint, build, API tests in memory (11 pass, 1 skipped). New test: apps/api/test/delete.test.mjs.
+- Not passed on PostgreSQL: the local worklane_test database lacks the three latest migrations (project_lists, list_owners, activity_history). Not run: browser checks.
+- Format check still fails only on docs/CLAUDE_EMAIL_NOTIFICATIONS_V1.md (not touched). Uncommitted. Backup: ../Worklane-backups/pre-task-delete-2026-12-26.tar.gz.
+
+## Multi-language web (25 December 2026, Claude Code)
+
+- react-i18next in apps/web: English text is the key; translations in lib/i18n/messages.ts and plurals.ts. Switcher on the auth pages, app header and Settings.
+- Passed: typecheck, lint, web build, Prettier on apps/web, placeholder check on all entries. Not run: browser or visual checks (Arabic layout unverified), API tests (API unchanged by this task).
+- Uncommitted. Backup taken before editing: ../Worklane-backups/pre-i18n-2026-12-25.tar.gz.
+- Translations are machine-written; have native speakers review them.
+
 ## Staging preparation (22 December 2026, Claude Code)
 
 - Category 09 fixes passed Muse's retest and are committed and pushed (b8b614c).
@@ -225,3 +239,128 @@ Commit (2026-12-19): the owner asked for one; Category 10 and 11 work is on bran
 - Pushed on branch feat/board-lists-and-ui; main unchanged.
 - Before a hosted deploy, apply the pending migrations (20261223000000 to 20261224000300) with the owner role, then deploy the API before the web.
 - Passed: lint, typecheck, build, API tests (10 passed, 1 database test skipped). Not run: database tests, browser checks.
+
+## Sign-in flow and phone layout (26 December 2026)
+
+- apps/web/proxy.ts sends visitors with no session cookie from / to /sign-in when the API shares the web host; a neutral splash replaces the board skeleton until the session is known.
+- Phone fixes from code review: header space, task tabs, closed messaging bar, 16px fields on touch screens.
+- Passed: web typecheck, lint; curl check of the redirect. Not run: build, browser checks. Nothing committed.
+
+- Added a WhatsApp share action (card menu and task panel, wa.me link) and an auth loading skeleton (app/(auth)/loading.tsx). Typecheck and lint pass; not checked in a browser.
+
+- Added the public website (app/(site): /home, /pricing) with sample plans; signed-out visitors to / see it. No billing yet. Typecheck, lint and curl checks pass; not checked in a browser or with a production build.
+
+- Redesigned the public website (dark hero, animated app preview, bento features, steps, pricing, FAQ; app/(site)/site.css). Typecheck, lint, curl pass. Not viewed in a browser.
+
+## 2026-12-26: website rebuilt around the real dashboard
+
+- `/preview` renders the real workspace on read-only sample data (`apps/web/features/preview`). On that path `connected` is false, so it makes no API calls. The website shows it in an inert, scaled iframe.
+- Website has light and dark modes, full-width layout and the existing React Bits components (Grainient, BorderGlow, SpotlightCard, Counter, ClickSpark). No new dependencies. `product.tsx` was removed.
+- Passed: web typecheck, lint, Prettier; `/home`, `/pricing`, `/preview` returned 200. Not run: browser/visual check, production build.
+- Open: visual review; mobile app content to be added by the owner later.
+
+## 2026-12-26: navy dark theme
+
+- The `.dark` tokens in `apps/web/app/globals.css` now match the website (navy surfaces, light-blue primary). Light theme unchanged. Lint passed; not visually checked.
+
+## 2026-12-26: website header and button motion
+
+- New `site-header.tsx`: gathers into a floating bar on scroll, active-section pill, phone menu, smooth scroll for in-page links. CSS hover/press animations on buttons. Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: website hero redesign
+
+- Beams and light rings, rotating team headline, scroll-driven tilt on the live preview, floating activity cards (`hero-art.tsx`). Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: three steps section
+
+- `steps.tsx`: a drawing per step, gradient numbers and a line that draws on scroll. Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: website footer
+
+- `site-footer.tsx`: link columns, language chips, large wordmark, smooth back to top. No legal pages yet. Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: website questions section
+
+- `faq.tsx`: two columns, six questions, one open at a time. Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: theme change animation
+
+- `lib/theme-transition.ts`: circular View Transition from the pressed control, used by the website button, the app theme switcher and the D key. Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: website pricing
+
+- `plans.tsx`: monthly/yearly switch, team size slider with totals, highlighted Pro card. Prices remain samples. Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: dashboard backdrop
+
+- Static version of the website hero light (no rings) behind the dashboard (`--app-glow` in `globals.css`), both themes. Lint passed; not visually checked.
+
+## 2026-12-26: header avatar and blue accents
+
+- Header profile button shows the avatar only (name is in the panel). Purple removed from website, dark tokens and avatar colours. Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: auth backdrop
+
+- Grainient replaced by a navy and blue-beam CSS backdrop. The profile popover under the header avatar was already in the tree (changed 16:50 outside this step); typecheck and lint pass. Not visually checked.
+
+## 2026-12-26: slow theme change on website
+
+- `Backdrop` remounted Grainient per theme (new WebGL context and shader compile inside the transition). Removed the `key`; colours now update in place. Typecheck and lint passed; speed not measured.
+
+## 2026-12-26: lighter auth artwork
+
+- Auth column now uses `blue-timeline-transparent.webp` (animated) and `.avif` (reduced motion), made with the installed `sharp`. Originals kept; no new dependencies.
+
+## 2026-12-26: preview auto-advance
+
+- The website preview moves to the next screen every 2s, inside the same iframe (history.replaceState, no reload). Pauses on mouse hover, off screen and with reduced motion. Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: light board contrast
+
+- Light tokens: white cards, bluish canvas and columns, stronger border; columns have a border and shadow in light mode. Dark unchanged. Lint passed; not visually checked.
+
+## 2026-12-26: company pages
+
+- `/privacy`, `/terms`, `/about`, `/contact`, linked from the website footer only. Drafts, not legally reviewed. Set `CONTACT_EMAIL` in `_components/page-text.tsx`; company name and country still to add. Account deletion is promised by request only (no in-app feature). Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: task panel layout
+
+- Task dialog widened to max-w-6xl; comments and activity on the right, properties and actions at the foot of the left column. Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: task title banner
+
+- `DialogContent banner`: large task title on a tinted band with the project as a tag. Delete button now sits in the action row. Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: task panel scrolling
+
+- Comment and activity lists scroll inside the task dialog (40vh and 12rem). Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: task panel centred
+
+- Task dialog is centred at 92vh, title and project on one row, tighter spacing. Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: task panel centred
+
+- Task dialog is centred at 92vh, title and project on one row, tighter spacing. Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: task panel auto height
+
+- Height follows content (max 90vh), comments fill the right column and scroll, activity moved under the left column actions. Typecheck and lint passed; not visually checked.
+
+## 2026-12-26: comment editor
+
+- Comments: bold/italic/list toolbar, image and document attach. Files are saved as task attachments (2 MB each) and linked from the comment by a `📎 name` line; deleting the file leaves the line as text. Typecheck and lint passed; upload not tested in a browser.
+
+## 2026-12-26: checklist and editor toolbar
+
+- Checklist items can be ticked in the task view by anyone who can write; adding and removing stays in edit. Smaller comment toolbar. Typecheck and lint passed; not clicked through in a browser.
+
+## 2026-12-26: renamed to TrueTeams
+
+- UI text, emails, translations, docs and package names (`@trueteams/*`). Kept: database/role names (`worklane_*`), applied migrations, `infrastructure/database`, browser storage keys, Render service name, repo and folder names, past reports. Backup: `../Worklane-backups/pre-rename-2026-12-26.tar.gz`. Typecheck, lint and tests passed; dev servers need a restart.
+
+## 2026-12-26: database renamed
+
+- Local Postgres: databases `trueteams*`, roles `trueteams_*`, volume `database_trueteams_pgdata` (old volume `database_worklane_pgdata` kept). Foundation migration checksum updated locally. Owner role password reset to the value in `infrastructure/database/.env`.
+- **Neon staging still has `worklane_*` roles** (`apps/api/.env.staging`). Rename them there before deploying any new migration.
+- Backup: `../Worklane-backups/db-pre-rename-2026-12-26.sql.gz`.
