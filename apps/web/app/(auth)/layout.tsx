@@ -1,5 +1,5 @@
-import { SquareKanban } from "lucide-react"
 import Link from "next/link"
+import { Logo } from "@/components/logo"
 import { T } from "@/components/i18n-provider"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -8,13 +8,10 @@ import { connected } from "@/features/api/client"
 const points = ["Boards and timelines", "Time tracking", "Documents", "QA"]
 const art = "/auth/blue-timeline-transparent"
 
-function Brand() {
+function Brand({ onDark = false }: { onDark?: boolean }) {
   return (
-    <span className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
-      <span className="grid size-9 place-items-center rounded-xl bg-soft-blue text-white">
-        <SquareKanban className="size-5" aria-hidden />
-      </span>
-      TrueTeams
+    <span className="flex items-center">
+      <Logo className="h-9" onDark={onDark} />
     </span>
   )
 }
@@ -28,7 +25,7 @@ export default function AuthLayout({
         <div className="relative flex size-full flex-col overflow-hidden rounded-3xl p-10 text-white">
           <div className="relative z-10">
             <Link href="/home" className="focus-visible:outline-ring">
-              <Brand />
+              <Brand onDark />
             </Link>
           </div>
           {/* The website's navy and blue light (globals.css). */}

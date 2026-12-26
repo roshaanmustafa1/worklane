@@ -1,3 +1,4 @@
+import "./threadpool.js"
 import "dotenv/config"
 import { createApp } from "./app.js"
 import { log } from "./common/log.js"

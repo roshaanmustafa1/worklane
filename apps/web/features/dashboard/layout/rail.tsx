@@ -1,5 +1,5 @@
-import Link from "next/link"
 import { useTheme } from "next-themes"
+import { Monogram } from "@/components/logo"
 import {
   Activity,
   Bug,
@@ -9,7 +9,6 @@ import {
   FolderKanban,
   LogOut,
   Moon,
-  Palette,
   Sun,
   Users,
 } from "lucide-react"
@@ -56,9 +55,9 @@ export function Rail({ close }: { close: () => void }) {
         <SideHint label={data.workspace.name}>
           <DropdownMenuTrigger
             aria-label={t("Workspace: {{name}}", { name: data.workspace.name })}
-            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl bg-primary text-base font-semibold text-primary-foreground focus-visible:outline-ring"
+            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border bg-white focus-visible:outline-ring dark:bg-white/10"
           >
-            {data.workspace.name[0]}
+            <Monogram className="size-7" />
           </DropdownMenuTrigger>
         </SideHint>
         <DropdownMenuContent>
@@ -105,15 +104,6 @@ export function Rail({ close }: { close: () => void }) {
         ))}
       </nav>
       <div className="mt-auto w-full space-y-1">
-        <SideHint label={t("Design system")}>
-          <Link
-            href="/design-system"
-            aria-label={t("Design system")}
-            className={item}
-          >
-            <Palette className="size-4.5" />
-          </Link>
-        </SideHint>
         <SideHint label={t("Switch between light and dark")}>
           <button
             type="button"

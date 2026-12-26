@@ -364,3 +364,15 @@ Commit (2026-12-19): the owner asked for one; Category 10 and 11 work is on bran
 - Local Postgres: databases `trueteams*`, roles `trueteams_*`, volume `database_trueteams_pgdata` (old volume `database_worklane_pgdata` kept). Foundation migration checksum updated locally. Owner role password reset to the value in `infrastructure/database/.env`.
 - **Neon staging still has `worklane_*` roles** (`apps/api/.env.staging`). Rename them there before deploying any new migration.
 - Backup: `../Worklane-backups/db-pre-rename-2026-12-26.sql.gz`.
+
+## 2026-12-26: cPanel readiness check (nothing deployed)
+
+- `pnpm build` passed; `require()` of `apps/api/dist/app.js` passed on local Node 26 (Passenger loads apps with require; needs server Node 20.19+).
+- Open before deploy: PostgreSQL location and version (16+ for `setup-hosted-db.mjs`, local is 17); `workspace:*` means cPanel's npm install cannot be used, use pnpm over SSH or upload a prepared build; set `NEXT_PUBLIC_API_BASE_URL` and `API_PROXY_URL` before the web build; run one API instance (email queue and rate limits are in memory).
+- `apps/web/server.js` reads `HOSTNAME`, which Linux may set to the machine name when run outside Passenger.
+
+## 2026-12-26: logo
+
+- `components/logo.tsx` on website header/footer and auth pages; monogram on the loading splash, favicon.ico, icon.svg and apple-icon.png. `public/Trueteams Logo Dark.svg` is a white-lettering copy of the logo. Not visually checked in a browser.
+- Dashboard: the sidebar workspace button shows the monogram (switcher unchanged); no logo in the header.
+- Dark mode uses all-white logo and monogram (`* Dark.svg` files).

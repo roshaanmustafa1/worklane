@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
-import { LoaderCircle, SquareKanban } from "lucide-react"
+import { Monogram } from "@/components/logo"
+import { LoaderCircle } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { useTranslation } from "react-i18next"
@@ -292,9 +293,7 @@ export function SessionSplash() {
   return (
     <main className="grid min-h-svh place-items-center">
       <div role="status" className="flex flex-col items-center gap-4">
-        <span className="grid size-12 place-items-center rounded-2xl bg-soft-blue text-white">
-          <SquareKanban className="size-6" aria-hidden />
-        </span>
+        <Monogram className="size-12" />
         <LoaderCircle
           className="size-5 text-muted-foreground motion-safe:animate-spin"
           aria-hidden

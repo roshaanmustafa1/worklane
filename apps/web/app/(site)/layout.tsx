@@ -1,6 +1,6 @@
-import { SquareKanban } from "lucide-react"
 import { Inter_Tight } from "next/font/google"
 import Link from "next/link"
+import { Logo } from "@/components/logo"
 import { Sparks } from "./_components/effects"
 import { SiteFooter } from "./_components/site-footer"
 import { SiteHeader } from "./_components/site-header"
@@ -10,14 +10,8 @@ const display = Inter_Tight({ subsets: ["latin"], variable: "--font-display" })
 
 function Brand() {
   return (
-    <Link
-      href="/home"
-      className="flex items-center gap-2 rounded-full font-semibold"
-    >
-      <span className="grid size-8 place-items-center rounded-full bg-[var(--ink)] text-[var(--bg)]">
-        <SquareKanban className="size-4" aria-hidden />
-      </span>
-      TrueTeams
+    <Link href="/home" className="flex items-center rounded-full">
+      <Logo />
     </Link>
   )
 }
